@@ -1,1 +1,1 @@
-"""MLflow setup: turns on autolog once and tags each case trace with case id, Gold version and trust-matrix version."""
+"""LangSmith setup: inputs and outputs hidden; each case trace gets tags and metadata (case id, Gold, trust-matrix and supplement versions)."""

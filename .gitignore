@@ -227,6 +227,7 @@ __marimo__/
 data_plane/seed/*.csv
 data/
 *.csv
+!data_plane/policy/*.csv
 !**/tests/fixtures/**/*.csv
 
 # Secrets
@@ -235,10 +236,6 @@ data/
 # Personal Claude Code files
 CLAUDE.local.md
 .claude/settings.local.json
-
-# MLflow local runs
-mlruns/
-mlartifacts/
 
 # Node / Next.js
 node_modules/

@@ -1,1 +1,1 @@
-"""Runs the agent on the hand-checked providers and logs per-field agreement to MLflow."""
+"""Runs the hand-checked providers as a LangSmith experiment, with per-field agreement as feedback scores."""
