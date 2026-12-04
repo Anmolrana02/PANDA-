@@ -42,7 +42,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 - [x] common/validation_report.py + a sample report that passes contract tests
 
 ### Phase 1b - updates before the skeleton (day 3 morning, Anmol)
-- [ ] Copy trust_supplement.csv to data_plane/policy/; supplement loader   spec: 00b-trust-supplement-loader.md
+- [x] Copy trust_supplement.csv to data_plane/policy/; supplement loader   spec: 00b-trust-supplement-loader.md
 - [ ] Contract updates: rule origin, supplement_version, NO_SOURCE_RULE   spec: 01c-contract-updates.md (teammate agrees)
 - [x] LangSmith switch: .env.example, docker-compose, pyproject, .gitignore   decision: 003
 
@@ -125,3 +125,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   feature_spec_template.md deleted; Phase 0 setup items ticked (native, no dev container).
 - 2026-12-04 Anmol: supplement CSV un-ignored in .gitignore; LangSmith switch done
   (config, langsmith dependency, root conftest.py turns tracing off in tests).
+- 2026-12-04 Anmol: spec 00b done - load_trust_supplement, load_active_rules,
+  rule_versions; is_active must be true/false (new test 12). 382 tests pass. Next: 01c.

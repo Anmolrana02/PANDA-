@@ -32,6 +32,9 @@ where a client rule always beats one of ours.
 3. Each file has exactly one `matrix_version`. Two versions in one file is an
    error.
 4. Only rows with `is_active` = "true" are returned by `load_active_rules()`.
+   Case and surrounding spaces are ignored, but the value must be "true" or
+   "false". Anything else (e.g. "yes", "ture", empty) is an error that names
+   the file, the line number and the bad value.
 5. A rule is identified by (`canonical_field_name`, `source_system`). If the
    same pair is active in both files, the CLIENT row wins and the supplement
    row is dropped.
@@ -66,6 +69,7 @@ where a client rule always beats one of ours.
 | 9 | field whose client rows are all inactive | merge | supplement rows used |
 | 10 | supplement row whose rule_notes does not start with "PANDA team rule" | load | error |
 | 11 | supplement row with is_active "false" | load_active_rules | row not returned |
+| 12 | a row with is_active "yes", "ture" or empty (either file) | load | error names the file, line number and bad value; " TRUE " and "False" are accepted |
 
 ## Files
 
@@ -79,12 +83,20 @@ where a client rule always beats one of ours.
 
 ## Tasks
 
-- [ ] Copy trust_supplement.csv into data_plane/policy/
-- [ ] Write failing tests 1-11
-- [ ] Change load_seed.py until they pass
-- [ ] ruff, mypy, pytest pass
-- [ ] Tick the task in docs/plan.md, add a session log line
+- [x] Copy trust_supplement.csv into data_plane/policy/
+- [x] Write failing tests 1-12
+- [x] Change load_seed.py until they pass
+- [x] ruff, mypy, pytest pass
+- [x] Tick the task in docs/plan.md, add a session log line
 
 ## Notes for the next session
 
-<fill in at the end>
+- Rule 1 is applied per file, not per line: a file is wrapped when its header
+  line reads as one cell. This keeps the Gold/CAQH unwrap code unchanged; no
+  real file mixes wrapped and plain lines.
+- Rule 5 has no code of its own: a (field, source) active in both files means
+  the client has an active row for that field, so rule 6 already drops ours.
+- The column check (rule 2) runs in `load_active_rules` and `rule_versions`,
+  where both files are loaded. Error line numbers count the header as line 1.
+- Tests are `test_00b_*` in `data_plane/tests/test_load_seed.py`; 2 and 3 use
+  the `seed` marker.
