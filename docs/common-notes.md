@@ -34,6 +34,9 @@ states.AgentCaseState:  CREATED -> PLANNED -> RETRIEVING -> VALIDATING -> SCORIN
 
 Everything is checked against `field_catalog.py`. No other file types out field names.
 
+There is also one shared helper that is not a contract: `aio.py` (spec 02c Part A,
+see the end of this file).
+
 ## Shared conventions (all six files)
 
 - **Pydantic v2 models are frozen and refuse extra keys.** You cannot change
@@ -322,6 +325,19 @@ To confirm in review:
   - Every bad-report test copies it and breaks one thing.
 - Run them with `uv run pytest common`. On 2026-12-04, after 01c, the full suite
   had 416 tests passing.
+
+## Helper: `aio.py` (spec 02c Part A, 2026-12-05)
+
+- `run_async(coro)` runs a coroutine to the end and returns its result; an
+  error reaches the caller unchanged.
+- **Why it exists:** async Postgres (psycopg) refuses Windows' default
+  `ProactorEventLoop`. On Windows `run_async` uses `asyncio.SelectorEventLoop`
+  (via `asyncio.run(..., loop_factory=...)`); elsewhere Python's default loop.
+- Use it everywhere async code is started (the checkpointer tests, 02d's
+  run-a-case code). The 02b tests still use `asyncio.run`: they only use the
+  memory saver.
+- No global loop and no `set_event_loop_policy` (deprecated).
+- Tests: `common/tests/test_aio.py` (A1-A4).
 
 ## Status and branches (2026-11-25)
 

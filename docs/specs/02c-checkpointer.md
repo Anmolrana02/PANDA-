@@ -242,12 +242,13 @@ state and report from `common/tests/fixtures/sample_report.json`.
 
 ### Tasks
 
-- [ ] Part A: tests A1-A4 failing, then `common/aio.py`; teammate agrees
-- [ ] Part B: add the dependencies; tests B1-B16 failing, then `checkpointer.py`
-- [ ] docker-compose, init script, `.env.example`, ci.yml
-- [ ] Run the `postgres` tests against local Postgres (`docker compose up -d`)
-- [ ] ruff, ruff format, mypy (strict), pytest all pass
-- [ ] Docs from the Files list; tick 02c in docs/plan.md, session log line
+- [x] Part A: tests A1-A4 failing, then `common/aio.py`
+- [ ] Part A: teammate agrees
+- [x] Part B: add the dependencies; tests B1-B16 failing, then `checkpointer.py`
+- [x] docker-compose, init script, `.env.example`, ci.yml
+- [x] Run the `postgres` tests against local Postgres (`docker compose up -d`)
+- [x] ruff, ruff format, mypy (strict), pytest all pass
+- [x] Docs from the Files list; tick 02c in docs/plan.md, session log line
 
 ## Out of scope
 
@@ -266,6 +267,13 @@ state and report from `common/tests/fixtures/sample_report.json`.
 
 ## Notes for the next session
 
+- Built 2026-12-05. B15 on Windows takes about 15 s, not 10: when
+  `pool.open(wait=True, timeout=10)` times out, psycopg closes the pool itself
+  and waits up to 5 s for a connection attempt that is still running (on
+  Windows a refused localhost connection takes about 2 s). On Linux it is about
+  10 s. Anmol chose to keep the code as specified and set B15's limit to 20 s.
+- psycopg on the Windows SelectorEventLoop (via `run_async`) is now proven:
+  B11-B16 pass against local Postgres 16 on Windows.
 - 02d: `async with open_checkpointer() as saver`, compile
   `build_case_graph(steps)` with it, thread id = case id, run with
   `ainvoke` inside `run_async`, check the result with

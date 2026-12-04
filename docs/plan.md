@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 2 - walking skeleton
-- Next task for Anmol: write docs/specs/02c-checkpointer.md, then 02c checkpointer.py
+- Next task for Anmol: write docs/specs/02d-run-case.md, then 02d run_case_graph.py
 - Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
   empty-sources rule); read `supplement_version` and `rule_origin` in the API
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -22,12 +22,12 @@ Tick the ones you have already done; only the loader is confirmed done.
       both commit it and check with /context that it loads
 - [ ] Branch protection on main, CODEOWNERS (private repo needs GitHub Pro)
 - [x] pyproject.toml, CI (ruff, mypy, pytest)
-- [ ] docker-compose.yml with Postgres, Neo4j, Cosmos emulator
+- [ ] docker-compose.yml with Postgres (done in 02c), Neo4j; no Cosmos emulator (decision 004)
 - [x] Decide dev container or native; stop at two hours of setup - native (uv on Windows and Mac)
 - [x] CSV loader that unwraps the extra quotes; load Gold, CAQH, trust matrix   spec: 00-seed-loader.md
 - [ ] Quick tests, 15 minutes each, before building on them:
   - [ ] query Databricks Free Edition from a laptop
-  - [ ] LangGraph checkpoint saves and resumes on the Cosmos emulator
+  - [x] LangGraph checkpoint saves and resumes on Postgres (spec 02c tests B12; decision 004)
   - [ ] Gemini key returns structured output
   - [ ] Firecrawl scrapes one practice website; note credits used
   - [ ] LangSmith shows one trace from a toy LangGraph run, with inputs and
@@ -48,7 +48,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 ### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file
 - [x] graph/state.py - the state object   spec: 02a-state.md
 - [x] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
-- [ ] graph/checkpointer.py - Cosmos checkpoints (memory saver allowed in tests)   spec: 02c-checkpointer.md
+- [x] graph/checkpointer.py - Postgres checkpoints now, Cosmos later (decision 004)   spec: 02c-checkpointer.md
 - [ ] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
 - [ ] graph/tracing.py - one LangSmith trace per case, metadata: case id,
       Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
@@ -133,3 +133,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   CHECKPOINT_ALLOWED_TYPES; langgraph 1.2.25 added. 454 tests pass. Next: 02b.
 - 2026-12-05 Anmol: spec 02b done - build_case_graph (7 async steps passed in, uncompiled),
   EXPECTED_STATUS + StepContractError, crash keeps case resumable. 473 tests pass. Next: 02c.
+- 2026-12-05 Anmol: spec 02c done (Part A common/aio.py run_async; Part B checkpointer:
+  memory/postgres/cosmos-refused, AsyncPostgresSaver on a pool, docker Postgres 16, CI service).
+  496 tests pass with Postgres (B15 limit 20 s on Windows). Teammate to agree on aio.py. Next: 02d.

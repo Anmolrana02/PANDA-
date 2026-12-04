@@ -36,6 +36,7 @@ panda/
 │   ├── search_plan.py
 │   ├── validation_report.py        # schema-7 report
 │   ├── finding_key.py              # (field_name, representation, location_key)
+│   ├── aio.py                      # run_async: Windows-safe event loop
 │   └── tests/
 ├── agent_plane/                    # owner: Anmol
 │   ├── case_opener/
@@ -46,7 +47,7 @@ panda/
 │   │   ├── langgraph_flow.py       # nodes and edges
 │   │   ├── state.py                # the state object passed between nodes
 │   │   ├── run_case_graph.py       # run one case
-│   │   ├── checkpointer.py         # Cosmos DB checkpoints
+│   │   ├── checkpointer.py         # checkpoints: Postgres now, Cosmos later (decision 004)
 │   │   ├── tracing.py              # LangSmith: hide inputs/outputs, tags + metadata per case
 │   │   ├── eva/
 │   │   │   ├── eva_planner.py      # trust rules -> Search Plan
