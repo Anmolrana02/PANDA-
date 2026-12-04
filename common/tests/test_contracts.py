@@ -57,7 +57,13 @@ from common.states import (
     is_final,
     require_transition,
 )
-from common.validation_report import ConflictRef, ReasonCode, ValidationReport
+from common.validation_report import (
+    ConflictRef,
+    ReasonCode,
+    ValidationEntry,
+    ValidationReport,
+    ValidationStatus,
+)
 
 # --- Part 1: states (docs/specs/01-contracts.md) ---
 
@@ -1413,7 +1419,7 @@ def test_sp_extra_keys_refused() -> None:
         _plan(route="HITL")
 
 
-# --- Part 6: validation report (docs/specs/01-contracts-02.md) ---
+# --- Part 6: validation report (docs/specs/01-contracts-02.md, updated by 01c Part D) ---
 
 SAMPLE_REPORT = FIXTURES / "sample_report.json"
 ADDR = "addr:22 elm st|springfield ma 01103"
@@ -1439,17 +1445,22 @@ def _row(data: dict[str, Any], entry: int, row: int) -> dict[str, Any]:
     return found
 
 
-DEGREE, LOCATIONS, PHONE = 0, 1, 2
+DEGREE, LOCATIONS, PHONE, LICENSE = 0, 1, 2, 3
 
 
 def test_r01_sample_is_valid() -> None:
     report = _load(_sample())
-    assert [e.field for e in report.validations] == ["degree", "practice_locations", "phone"]
+    assert [e.field for e in report.validations] == [
+        "degree",
+        "practice_locations",
+        "phone",
+        "license_number",
+    ]
 
 
 def test_r02_totals_come_from_entries() -> None:
     report = _load(_sample())
-    assert report.total_validations == 3
+    assert report.total_validations == 4
     assert report.total_conflicts == 1
 
 
@@ -1598,7 +1609,7 @@ def test_r22_finding_keys_one_per_row_in_order() -> None:
     report = _load(_sample())
     keys = report.finding_keys()
     row_ids = [row.validation_row_id for e in report.validations for row in e.validation_rows]
-    assert len(keys) == 5
+    assert len(keys) == 6
     assert [k.row_id() for k in keys] == row_ids
     assert keys[0] == FindingKey.for_provider("degree", "HPHC")
     assert keys[2].is_reported_only()
@@ -1622,11 +1633,147 @@ def test_r25_typed_in_totals_must_match() -> None:
         _load(data)
     good = _sample()
     good.update(
-        total_validations=3,
+        total_validations=4,
         total_conflicts=1,
         conflicts=[{"field": "phone", "representation": "HPHC"}],
     )
     assert _load(good).total_conflicts == 1
+
+
+# Acceptance cases D1-D9 (docs/specs/01c-contract-updates.md Part D)
+
+
+def _office_hours_entry(data: dict[str, Any]) -> dict[str, Any]:
+    """The phone entry, renamed to office_hours (a TEAM_RULE BY_LOCATION field)."""
+    entry = copy.deepcopy(_entry(data, PHONE))
+    entry["field"] = "office_hours"
+    for row in entry["validation_rows"]:
+        row["validation_row_id"] = f"office_hours:{row['location_group_id']}"
+    return entry
+
+
+def test_d01_updated_sample_is_valid() -> None:
+    report = _load(_sample())
+    assert report.supplement_version == "panda-supplement-sample-v1"
+    license_entry = report.validations[LICENSE]
+    assert license_entry.sources == ()
+    row = license_entry.validation_rows[0]
+    assert row.validation_status is ValidationStatus.CANNOT_BE_VERIFIED
+    assert row.reason_code is ReasonCode.NO_SOURCE_RULE
+
+
+def test_d02_empty_supplement_version_refused() -> None:
+    data = _sample()
+    data["supplement_version"] = ""
+    with pytest.raises(ValidationError) as caught:
+        _load(data)
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_d03_confirmed_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["validation_status"] = "CONFIRMED"
+    with pytest.raises(ValidationError, match="reason NO_SOURCE_RULE is not allowed for CONFIRMED"):
+        _load(data)
+
+
+def test_d04_fatal_flaw_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["validation_status"] = "FATAL_FLAW"
+    with pytest.raises(
+        ValidationError, match="reason NO_SOURCE_RULE is not allowed for FATAL_FLAW"
+    ):
+        _load(data)
+
+
+def test_d05_client_rule_field_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, DEGREE, 0).update(
+        validation_status="CANNOT_BE_VERIFIED",
+        reason_code="NO_SOURCE_RULE",
+        recommended_value=None,
+    )
+    with pytest.raises(ValidationError, match="NO_SOURCE_RULE is only for PENDING_MENTOR fields"):
+        _load(data)
+
+
+def test_d06_pending_mentor_field_must_use_no_source_rule() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["reason_code"] = "NO_VALUE"
+    with pytest.raises(
+        ValidationError, match="PENDING_MENTOR field must be CANNOT_BE_VERIFIED with NO_SOURCE_RULE"
+    ):
+        _load(data)
+
+
+def test_d07_rule_origin_read_from_catalog() -> None:
+    data = _sample()
+    report = _load(data)
+    assert report.validations[LICENSE].rule_origin is Coverage.PENDING_MENTOR
+    assert report.validations[DEGREE].rule_origin is Coverage.CLIENT_RULE
+    office_hours = ValidationEntry.model_validate(_office_hours_entry(data))
+    assert office_hours.rule_origin is Coverage.TEAM_RULE
+
+
+def test_d07b_rule_origin_is_written_to_json() -> None:
+    dumped = json.loads(_load(_sample()).model_dump_json())
+    origins = [(e["field"], e["rule_origin"]) for e in dumped["validations"]]
+    assert origins == [
+        ("degree", "CLIENT_RULE"),
+        ("practice_locations", "CLIENT_RULE"),
+        ("phone", "CLIENT_RULE"),
+        ("license_number", "PENDING_MENTOR"),
+    ]
+
+
+def test_d08_typed_in_rule_origin_must_match_catalog() -> None:
+    # Same behaviour as typed-in totals (test_r25): a wrong value is refused,
+    # a matching one is accepted.
+    data = _sample()
+    _entry(data, DEGREE)["rule_origin"] = "TEAM_RULE"
+    with pytest.raises(ValidationError, match="rule_origin is worked out from the field catalog"):
+        _load(data)
+    good = _sample()
+    _entry(good, DEGREE)["rule_origin"] = "CLIENT_RULE"
+    _entry(good, LICENSE)["rule_origin"] = "PENDING_MENTOR"
+    assert _load(good).validations[DEGREE].rule_origin is Coverage.CLIENT_RULE
+
+
+def test_d08b_report_json_with_rule_origin_round_trips() -> None:
+    report = _load(_sample())
+    assert ValidationReport.model_validate_json(report.model_dump_json()) == report
+
+
+def _degree_without_sources(data: dict[str, Any]) -> dict[str, Any]:
+    """Empty the degree entry's sources (and its row's citations, or rule 7 fires first)."""
+    _entry(data, DEGREE)["sources"] = []
+    row = _row(data, DEGREE, 0)
+    row["evidence_sources"] = []
+    return row
+
+
+def test_d09_empty_sources_with_confirmed_row_refused() -> None:
+    data = _sample()
+    assert _degree_without_sources(data)["validation_status"] == "CONFIRMED"
+    with pytest.raises(
+        ValidationError, match="sources are empty, so every row must be CANNOT_BE_VERIFIED"
+    ):
+        _load(data)
+
+
+def test_d10_empty_sources_with_cannot_be_verified_rows_valid() -> None:
+    data = _sample()
+    _degree_without_sources(data).update(
+        validation_status="CANNOT_BE_VERIFIED",
+        reason_code="NOT_CORROBORATED",
+        recommended_value=None,
+    )
+    entry = _load(data).validations[DEGREE]
+    assert entry.sources == ()
+    assert entry.rule_origin is Coverage.CLIENT_RULE
 
 
 # Extra tests for Part 6 rules that no numbered case covers
@@ -1717,7 +1864,8 @@ def test_rp_rule12_directory_id_must_equal_group() -> None:
         _load(data)
 
 
-def test_rp_rule13_fatal_flaw_accepts_any_reason() -> None:
+def test_rp_rule13_fatal_flaw_accepts_any_other_reason() -> None:
+    # Any reason except NO_SOURCE_RULE (see D4).
     data = _sample()
     row = _row(data, DEGREE, 0)
     row["validation_status"] = "FATAL_FLAW"
@@ -1749,7 +1897,7 @@ def test_rp_rule9_applies_per_representation() -> None:
     rep_b["representation"] = "REP_B"
     data["validations"].append(rep_b)
     report = _load(data)
-    assert report.total_validations == 4
+    assert report.total_validations == 5
     assert report.finding_keys()[-1] == FindingKey.for_provider("degree", "REP_B")
 
 

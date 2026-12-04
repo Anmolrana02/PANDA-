@@ -6,10 +6,9 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 1b - updates before the skeleton
-- Next task for Anmol: 00b trust supplement loader, then 01c contract updates
-  (needs teammate's OK), then LangSmith switch, then 02a state.py
-- Next task for <TEAMMATE>: review 01c (common/ change); read
-  `supplement_version` and `rule_origin` in the API
+- Next task for Anmol: write docs/specs/02a-state.md, then 02a state.py
+- Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
+  empty-sources rule); read `supplement_version` and `rule_origin` in the API
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
 
 ## Phases
@@ -43,7 +42,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 
 ### Phase 1b - updates before the skeleton (day 3 morning, Anmol)
 - [x] Copy trust_supplement.csv to data_plane/policy/; supplement loader   spec: 00b-trust-supplement-loader.md
-- [ ] Contract updates: rule origin, supplement_version, NO_SOURCE_RULE   spec: 01c-contract-updates.md (teammate agrees)
+- [x] Contract updates: rule origin, supplement_version, NO_SOURCE_RULE   spec: 01c-contract-updates.md (teammate agrees)
 - [x] LangSmith switch: .env.example, docker-compose, pyproject, .gitignore   decision: 003
 
 ### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file
@@ -127,3 +126,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   (config, langsmith dependency, root conftest.py turns tracing off in tests).
 - 2026-12-04 Anmol: spec 00b done - load_trust_supplement, load_active_rules,
   rule_versions; is_active must be true/false (new test 12). 382 tests pass. Next: 01c.
+- 2026-12-04 Anmol: spec 01c done (Parts A-D, one commit each) - CLIENT_RULE/TEAM_RULE/
+  PENDING_MENTOR, supplement_version, NO_SOURCE_RULE, rule_origin; spec v3 fixes the
+  empty-sources rule. 416 tests pass. Next: 02a.

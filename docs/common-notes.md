@@ -7,7 +7,7 @@ not change anything here unless both owners agree.**
 Specs: `docs/specs/01-contracts-01.md` (Parts 1-3) and
 `docs/specs/01-contracts-02.md` (Parts 4-6), changed by
 `docs/specs/01c-contract-updates.md`. The specs are the source of truth. This
-file is a reading guide. Last updated 2026-12-04 (01c Parts A-C).
+file is a reading guide. Last updated 2026-12-04 (01c Parts A-D done).
 
 ## The six files at a glance
 
@@ -221,14 +221,17 @@ This is the report the portal builds its review screen from. It holds:
 
 - `ValidationReport`:
   - `report_id`, `case_id`, `practitioner_npi`, `validated_at`
-  - `gold_version`, `trust_matrix_version`
+  - `gold_version`, `trust_matrix_version`, `supplement_version` (01c Part D)
   - `validations`, a tuple of entries
 - `ValidationEntry`, one per (field, representation):
   - `schema = 7`
   - `field`, `representation`, `comparison_mode`, `data_group`
   - `status` and `rationale`
-  - `sources`, a tuple of `SourceSummary`
+  - `sources`, a tuple of `SourceSummary` (may be empty, see rule 21)
   - `validation_rows`, a tuple of `ValidationRow`
+  - `rule_origin`: a computed property, the field's catalog coverage
+    (CLIENT_RULE / TEAM_RULE / PENDING_MENTOR), written to JSON so the portal
+    can show "rule from client" vs "rule from PANDA team"
 - `ValidationRow`, one comparison:
   - row ids and location fields
   - `comparison_type`
@@ -257,7 +260,17 @@ Main rules (the spec numbers 19):
   - If there is any BY_LOCATION entry, the `practice_locations` SET entry must
     come before it.
   - Each BY_LOCATION row's group, and its `location_context`, must match the SET entry's.
-- Reason codes must fit the status, from the `ALLOWED_REASONS` table. FATAL_FLAW allows any reason.
+- Reason codes must fit the status, from the `ALLOWED_REASONS` table. FATAL_FLAW
+  allows any reason except NO_SOURCE_RULE.
+- Rule 20 (01c): NO_SOURCE_RULE goes only with CANNOT_BE_VERIFIED and only on
+  the 5 PENDING_MENTOR fields; every row of a PENDING_MENTOR field must be
+  CANNOT_BE_VERIFIED + NO_SOURCE_RULE.
+- Rule 21 (01c v3): any entry may have empty `sources` (a PENDING_MENTOR field,
+  or a planned field with no active/allowed source), but then every row must be
+  CANNOT_BE_VERIFIED. Nothing is confirmed or flagged without a source.
+- `rule_origin` typed into an entry's input is treated like typed-in totals:
+  accepted only if it equals the catalog, otherwise "rule 3: rule_origin is
+  worked out from the field catalog".
 - Recommended value: CANNOT_BE_VERIFIED rows have none, and DISCREPANCY rows must have one.
 - `Confidence`:
   - When scored, the score is in [0, 1]. When unscored, the score is None.
@@ -298,13 +311,17 @@ To confirm in review:
     committed `trust_supplement.csv`
 - Acceptance tests from spec 01c Part A are `test_a01..test_a08` (plus `a05b`, `a06b`);
   Part B are `test_b01..test_b07` (plus `b06b`); Part C are `test_bc1`, `test_bc2`
-  (named `bc` because `test_c..` is the field catalog).
+  (named `bc` because `test_c..` is the field catalog); Part D are
+  `test_d01..test_d10` (plus `d07b`, `d08b`).
 - `sample_report.json` is a hand-built report with made-up values:
   - NPI `1000000004`
   - offices `PL-0001` and `addr:22 elm st|springfield ma 01103`
-  - entries for degree, practice_locations and phone
+  - entries for degree, practice_locations, phone and license_number (the
+    PENDING_MENTOR example: no sources, one CANNOT_BE_VERIFIED / NO_SOURCE_RULE row)
+  - `supplement_version` "panda-supplement-sample-v1"
   - Every bad-report test copies it and breaks one thing.
-- Run them with `uv run pytest common`. On 2026-11-25, 360 tests passed.
+- Run them with `uv run pytest common`. On 2026-12-04, after 01c, the full suite
+  had 416 tests passing.
 
 ## Status and branches (2026-11-25)
 
