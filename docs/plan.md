@@ -5,8 +5,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 1b - updates before the skeleton
-- Next task for Anmol: write docs/specs/02a-state.md, then 02a state.py
+- Phase: 2 - walking skeleton
+- Next task for Anmol: write docs/specs/02b-flow.md, then 02b langgraph_flow.py
 - Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
   empty-sources rule); read `supplement_version` and `rule_origin` in the API
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -46,7 +46,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 - [x] LangSmith switch: .env.example, docker-compose, pyproject, .gitignore   decision: 003
 
 ### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file
-- [ ] graph/state.py - the state object   spec: 02a-state.md
+- [x] graph/state.py - the state object   spec: 02a-state.md
 - [ ] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
 - [ ] graph/checkpointer.py - Cosmos checkpoints (memory saver allowed in tests)   spec: 02c-checkpointer.md
 - [ ] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
@@ -129,3 +129,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 - 2026-12-04 Anmol: spec 01c done (Parts A-D, one commit each) - CLIENT_RULE/TEAM_RULE/
   PENDING_MENTOR, supplement_version, NO_SOURCE_RULE, rule_origin; spec v3 fixes the
   empty-sources rule. 416 tests pass. Next: 02a.
+- 2026-12-05 Anmol: spec 02a (v2, Pydantic CaseState) done - move_to, NodeError, rules 7a-7f,
+  CHECKPOINT_ALLOWED_TYPES; langgraph 1.2.25 added. 454 tests pass. Next: 02b.
