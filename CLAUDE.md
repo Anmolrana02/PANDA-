@@ -1,4 +1,3 @@
-<!-- Rules Claude Code reads at the start of every session. Replace with the full CLAUDE.md from the Project docs. -->
 # PANDA
 
 PANDA audits a health insurer's provider directory. For each provider (NPI) it
@@ -28,17 +27,17 @@ panda/
 │   ├── spec.md                     # what the system must do
 │   ├── plan.md                     # phases, owners, session log
 │   ├── architecture.md             # the full file tree with every file
-│   ├── specs/                      # one feature spec per feature
+│   ├── specs/                      # one feature spec per code file (or small feature)
 │   └── decisions/                  # one short file per architecture decision
 ├── common/                         # SHARED CONTRACTS - both owners
-│   ├── field_catalog.py            # the 29 fields: provider-level vs location-level
+│   ├── field_catalog.py            # the 29 fields: level, mode, rule origin
 │   ├── states.py                   # agent case, dispatch and portal states
 │   ├── evidence.py                 # Evidence Assertion, Evidence Bundle
 │   ├── search_plan.py
 │   ├── validation_report.py        # schema-7 report
 │   ├── finding_key.py              # (field_name, representation, location_key)
 │   └── tests/
-├── agent_plane/                    # owner: <YOUR NAME>
+├── agent_plane/                    # owner: Anmol
 │   ├── case_opener/
 │   │   ├── app.py                  # HTTP entry: open a case
 │   │   ├── service.py              # validate NPI, pin versions, create case
@@ -48,9 +47,9 @@ panda/
 │   │   ├── state.py                # the state object passed between nodes
 │   │   ├── run_case_graph.py       # run one case
 │   │   ├── checkpointer.py         # Cosmos DB checkpoints
-│   │   ├── tracing.py              # MLflow setup: autolog once, tags per case
+│   │   ├── tracing.py              # LangSmith: hide inputs/outputs, tags + metadata per case
 │   │   ├── eva/
-│   │   │   ├── eva_planner.py      # trust matrix -> Search Plan
+│   │   │   ├── eva_planner.py      # trust rules -> Search Plan
 │   │   │   └── evidence_agent.py   # run the plan, collect bundles
 │   │   ├── validation/
 │   │   │   ├── validation_agent.py
@@ -79,7 +78,7 @@ panda/
 │   │   ├── ecc_writer.py           # build report rows
 │   │   └── ledger_writer.py        # save them, completion marker last
 │   ├── eval/
-│   │   └── run_eval.py             # run the hand-checked set, log agreement to MLflow
+│   │   └── run_eval.py             # hand-checked set as a LangSmith experiment
 │   └── tests/
 │       └── fixtures/               # recorded source responses
 ├── portal_plane/                   # owner: <TEAMMATE>
@@ -95,9 +94,10 @@ panda/
 │   │   └── lib/api.ts
 │   └── tests/
 ├── data_plane/                     # shared
-│   ├── seed/                       # load_seed.py + the four CSVs (CSVs gitignored)
+│   ├── seed/                       # load_seed.py + the four client CSVs (CSVs gitignored)
+│   ├── policy/                     # trust_supplement.csv: OUR rules (committed)
 │   ├── stores/                     # one file per database; nothing else talks to a DB
-│   │   ├── directory_store.py      # Gold record + trust matrix
+│   │   ├── directory_store.py      # Gold record + trust rules
 │   │   ├── report_store.py
 │   │   ├── cosmos_store.py
 │   │   └── service_bus.py
@@ -113,7 +113,7 @@ panda/
 ## Commands
 
 ```
-docker compose up -d          # start the local databases and MLflow (localhost:5000)
+docker compose up -d          # start the local databases
 uv sync                       # install Python dependencies
 uv run pytest                 # all tests
 uv run pytest agent_plane     # tests for one plane
@@ -126,6 +126,7 @@ Run tests, ruff and mypy before saying a task is finished.
 ## Rules that must never be broken
 
 - The agent graph never calls the internet. Only code in `agent_plane/evs/` does.
+  (LangSmith tracing is the one exception: the SDK sends traces itself.)
 - Validation, scoring and routing are plain deterministic Python. No LLM output
   is ever an input to them.
 - The LLM is used in exactly two places: extracting values from scraped pages
@@ -138,19 +139,25 @@ Run tests, ruff and mypy before saying a task is finished.
 - A case is not marked finished until its validation report is saved.
 - Secrets come from environment variables only. Never print or commit them.
   Log only the last four digits of an NPI.
-- The CSVs in `data_plane/seed/` are never committed and never pasted into a
-  prompt in bulk.
+- The client CSVs in `data_plane/seed/` are never committed and never pasted
+  into a prompt in bulk.
 - Scoring weights, trust scores and allowed actions are read from the trust
-  matrix. Never hard-code them.
-- Traces go to our own MLflow server only. Never add another tracing service,
-  and never put secrets in trace tags.
+  rules: the client's `trust.csv` plus our `data_plane/policy/trust_supplement.csv`.
+  A client rule always beats ours. Never hard-code them, and never edit `trust.csv`.
+- Every case pins both rule versions (client matrix and supplement) and every
+  report entry records where its rule came from (`rule_origin`).
+- Traces go to our LangSmith project only, with `LANGSMITH_HIDE_INPUTS=true`
+  and `LANGSMITH_HIDE_OUTPUTS=true`. Never add another tracing service. Never
+  put secrets, full NPIs, names, addresses or CSV rows in trace tags,
+  metadata or run names. Evaluation datasets in LangSmith hold only a case
+  reference, never provider data.
 
 ## How we work
 
 - Tests first: write the tests from the feature spec's acceptance cases, show
   that they fail, then write the code.
 - Never change or delete a test to make it pass. If a test looks wrong, say so
-  and wait.
+  and wait. (A test may change only when a feature spec says the rule changed.)
 - Core logic is written by the owner, not generated: the files marked
   HAND-WRITTEN in the layout. For these, propose an approach and tests, then
   wait. Boilerplate, models, fixtures and wiring are fine to generate.
@@ -168,8 +175,11 @@ Run tests, ruff and mypy before saying a task is finished.
 - Python 3.12, type hints everywhere, Pydantic v2 for all contracts.
 - Small functions, no hidden global state, no bare `except`.
 - Tests never call live services. Use recorded fixtures; mark anything live
-  with `@pytest.mark.live` (skipped by default).
+  with `@pytest.mark.live` (skipped by default). Tests run with
+  `LANGSMITH_TRACING=false`.
 
 ## Current phase
 
-Phase 2 - walking skeleton (Phase 1 contracts coded, in review). (Update this line when the phase changes.)
+Phase 1b - updates before the skeleton (specs 00b, 01c, LangSmith switch).
+Then Phase 2 - walking skeleton, one spec per file (02a-02e).
+(Update this line when the phase changes.)

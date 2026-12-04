@@ -1,6 +1,8 @@
 # Feature spec: <NN - name>
 
-Save as `docs/specs/NN-name.md`. One file per feature, not per session.
+Save as `docs/specs/NN-name.md` (use a letter for parts of one phase, e.g.
+`02a-state.md`). One spec per code file, or per small feature that touches a
+few files. Keep it short enough to read in one go.
 Owner: <name>. Phase in plan.md: <n>. Status: draft / in progress / done.
 
 ## Goal

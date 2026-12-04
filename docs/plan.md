@@ -1,4 +1,3 @@
-<!-- Phases, owners, next tasks and the session log. Replace with plan.md from the Project docs. -->
 # PANDA - plan
 
 This file says WHEN and WHO. Update it at the end of every working session.
@@ -6,69 +5,75 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 2 - walking skeleton (Phase 1 contracts coded, in review)
-- Next task for <YOUR NAME>: walking skeleton, spec docs/specs/02-skeleton.md
-- Next task for <TEAMMATE>: <task>
-- Blocked on: teammate review of the 4 stacked contract PRs (finding-key, evidence,
-  search-plan, validation-report). `ruff format --check .` now passes repo-wide.
+- Phase: 1b - updates before the skeleton
+- Next task for Anmol: 00b trust supplement loader, then 01c contract updates
+  (needs teammate's OK), then LangSmith switch, then 02a state.py
+- Next task for <TEAMMATE>: review 01c (common/ change); read
+  `supplement_version` and `rule_origin` in the API
+- Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
 
 ## Phases
 
 ### Phase 0 - setup (day 1, both)
-- [ ] Send the mentor the seven questions in spec.md section 13
-- [ ] Repo hygiene: .gitattributes, .env.example, README, and a .gitignore that
+Tick the ones you have already done; only the loader is confirmed done.
+- [ ] Send the mentor the questions in spec.md section 13
+- [x] Repo hygiene: .gitattributes, .env.example, README, and a .gitignore that
       lists .env, data_plane/seed/*.csv, CLAUDE.local.md, .claude/settings.local.json
-- [ ] Claude Code setup: CLAUDE.md at the repo root, .claude/settings.json;
+- [x] Claude Code setup: CLAUDE.md at the repo root, .claude/settings.json;
       both commit it and check with /context that it loads
 - [ ] Branch protection on main, CODEOWNERS (private repo needs GitHub Pro)
-- [ ] pyproject.toml, CI (ruff, mypy, pytest)
-- [ ] docker-compose.yml with Postgres, Neo4j, Cosmos emulator, MLflow server
-- [ ] Decide dev container or native; stop at two hours of setup
-- [x] CSV loader that unwraps the extra quotes; load Gold, CAQH, trust matrix
-      (spec 00, branch feat/00-seed-loader)
+- [x] pyproject.toml, CI (ruff, mypy, pytest)
+- [ ] docker-compose.yml with Postgres, Neo4j, Cosmos emulator
+- [x] Decide dev container or native; stop at two hours of setup - native (uv on Windows and Mac)
+- [x] CSV loader that unwraps the extra quotes; load Gold, CAQH, trust matrix   spec: 00-seed-loader.md
 - [ ] Quick tests, 15 minutes each, before building on them:
   - [ ] query Databricks Free Edition from a laptop
   - [ ] LangGraph checkpoint saves and resumes on the Cosmos emulator
   - [ ] Gemini key returns structured output
   - [ ] Firecrawl scrapes one practice website; note credits used
-  - [ ] MLflow shows one trace from a toy LangGraph run (stop at one hour;
-        if it fails, record the fallback in docs/decisions/)
+  - [ ] LangSmith shows one trace from a toy LangGraph run, with inputs and
+        outputs hidden (stop at 30 minutes)
 
-### Phase 1 - contracts (days 1-2, both)   spec: docs/specs/01-contracts-01.md, 01-contracts-02.md
-- [x] common/field_catalog.py - the 29 fields and their level (awaiting teammate review)
-- [x] common/states.py (branch feat/01-states; plan docs/plan/2026-11-25-day1-states.md)
-- [x] common/finding_key.py (branch feat/01-finding-key; plan docs/plan/2026-11-25-day2-finding-key.md; awaiting teammate review)
-- [x] common/evidence.py (branch feat/01-evidence; plan docs/plan/2026-11-25-day2-evidence.md; awaiting teammate review)
-- [x] common/search_plan.py (branch feat/01-search-plan; plan docs/plan/2026-11-25-day2-search-plan.md; awaiting teammate review)
-- [x] common/validation_report.py + a sample report that passes contract tests (branch
-      feat/01-validation-report; plan docs/plan/2026-11-25-day2-validation-report.md;
-      awaiting teammate review)
+### Phase 1 - contracts (days 1-2, both)   specs: 01-contracts-01.md, 01-contracts-02.md
+- [x] common/states.py
+- [x] common/field_catalog.py - the 29 fields and their level
+- [x] common/finding_key.py
+- [x] common/evidence.py, common/search_plan.py
+- [x] common/validation_report.py + a sample report that passes contract tests
 
-### Phase 2 - walking skeleton (day 3, <YOUR NAME>)   spec: 02-skeleton.md
-- [ ] Graph with seven stub nodes and a checkpointer
-- [ ] One NPI runs end to end and emits a valid (fake) report
-- [ ] graph/tracing.py: one MLflow trace per case, tagged with case id,
-      Gold version and trust-matrix version
+### Phase 1b - updates before the skeleton (day 3 morning, Anmol)
+- [ ] Copy trust_supplement.csv to data_plane/policy/; supplement loader   spec: 00b-trust-supplement-loader.md
+- [ ] Contract updates: rule origin, supplement_version, NO_SOURCE_RULE   spec: 01c-contract-updates.md (teammate agrees)
+- [x] LangSmith switch: .env.example, docker-compose, pyproject, .gitignore   decision: 003
+
+### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file
+- [ ] graph/state.py - the state object   spec: 02a-state.md
+- [ ] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
+- [ ] graph/checkpointer.py - Cosmos checkpoints (memory saver allowed in tests)   spec: 02c-checkpointer.md
+- [ ] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
+- [ ] graph/tracing.py - one LangSmith trace per case, metadata: case id,
+      Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
 Done when: teammate can read the report from their API.
 
-### Phase 3 - evidence (days 4-6, <YOUR NAME>)   spec: 03-evidence.md
-- [ ] Trust matrix loader and planner
+### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md
+- [ ] Trust rules loader (client + supplement) and planner
 - [ ] CAQH CSV adapter
 - [ ] NPPES adapter with recorded fixtures
 
-### Phase 4 - validation (days 6-8, <YOUR NAME>)   spec: 04-validation.md
-- [ ] Normalizers and comparators for provider-level fields
-- [ ] Validation node emits real findings
+### Phase 4 - validation, first 13 fields (days 6-8, Anmol)   spec: 04-validation.md
+- [ ] Normalizers and comparators for the first-build fields
+- [ ] Validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
 
-### Phase 5 - scoring, routing, ledger (days 8-9, <YOUR NAME>)   spec: 05-scoring.md
+### Phase 5 - scoring, routing, ledger (days 8-9, Anmol)   spec: 05-scoring.md
 - [ ] Scoring engine with golden tests
 - [ ] Router with guardrails
 - [ ] Ledger write, terminal state last
 
-### Phase 6 - web evidence and locations (days 10-12, <YOUR NAME>)   spec: 06-web.md
+### Phase 6 - web evidence, locations, team-rule fields (days 10-12, Anmol)   spec: 06-web.md
 - [ ] Firecrawl adapter with LLM extraction; cache scraped pages
 - [ ] Google search adapter
 - [ ] Location reconciliation, by-location fields
+- [ ] Normalizers and comparators for the 11 TEAM_RULE fields (hours parser first)
 - [ ] Neo4j loader and queries
 
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
@@ -78,15 +83,16 @@ Done when: teammate can read the report from their API.
 
 ### Phase 8 - hardening and demo (day 15, both)
 - [ ] End-to-end test on 5 providers
-- [ ] Evaluation: hand-check 20 providers; eval/run_eval.py logs per-field
-      agreement to MLflow as one run per code version
+- [ ] Evaluation: hand-check 20 providers; eval/run_eval.py runs them as a
+      LangSmith experiment (one per code version) with per-field agreement
+      as feedback scores; export the numbers to the README
 - [ ] Check each case trace shows nodes, sources called, LLM calls and cost
 - [ ] README with architecture, evaluation numbers and demo steps
 
 ### Portal track (<TEAMMATE>, in parallel)
 - [ ] <Postgres models and migrations>
 - [ ] <API: create audit, get case fields, record action>
-- [ ] <Next.js review screen>
+- [ ] <Next.js review screen; show "rule from client" vs "rule from PANDA team">
 
 ## Cut list (drop from the top if behind)
 
@@ -94,31 +100,28 @@ Done when: teammate can read the report from their API.
 2. Expert Review stage
 3. Dispatcher leases
 4. Service Bus transport (call adapters in-process instead)
+5. TEAM_RULE fields beyond hours, languages and ADA
 
-Never cut: the fields agreed with the mentor, checkpoints, tests.
+Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Risks
 
 | Risk | Sign it is happening | What we do |
 |---|---|---|
 | Azure credit runs out | credit below $40 | stop cloud resources, demo locally |
-| 16 fields have no source rules | mentor has not answered by day 3 | build the 13 covered fields first, write our own rules for the rest |
+| Mentor rejects our team rules | he answers question 1 | swap supplement rows, bump its version; code does not change |
+| 5 fields never get rules | no answer by day 12 | leave them as NO_SOURCE_RULE and say so in the README |
 | Firecrawl or Gemini quota runs out | errors or slow responses | cache pages, test on 5 providers not 1000 |
+| LangSmith free plan: 1 seat, 14-day trace retention | teammate cannot see traces; old traces gone | share screenshots or a shared project link; export eval numbers early |
+| Mentor says no data may go to the cloud | answer to question 9 | keep hide-inputs on; if even metadata is not allowed, set LANGSMITH_TRACING=false |
 | Portal track falls behind | no review screen by day 10 | show the report in a simple table |
 
 ## Session log (keep the last 10 lines)
 
-- 2026-11-24 Anmol: seed loader done (14 tests, stdlib only); dev tools, CI on PRs,
-  Python pinned to 3.12. Surprise: CSVs start with a BOM. Next: OK to format common/.
-- 2026-11-25 Anmol: common/states.py done (3 StrEnum machines, one move table each; 113 tests
-  pass). Surprise: StrEnum members equal across machines (CLOSED), so mixing is a TypeError.
-- 2026-11-25 Anmol: common/field_catalog.py done (29 frozen FieldSpecs, 13 covered; 190 tests
-  pass); added pydantic. Surprise: Gold has duplicate-looking specialty/role columns.
-- 2026-11-25 Anmol: common/finding_key.py done (frozen FindingKey, JSON to_str/from_str; 224 tests
-  pass). Surprise: pydantic calls a custom __init__ from model_validate.
-- 2026-11-25 Anmol: common/evidence.py done (frozen assertion + bundle, UTC times; 264 tests
-  pass). Surprise: spec split into 01-contracts-01/-02; stacked PR on finding-key.
-- 2026-11-25 Anmol: common/search_plan.py done (frozen plan, read-only weights, no secrets;
-  309 tests pass). Surprise: pydantic can't serialize MappingProxyType without a serializer.
-- 2026-11-25 Anmol: common/validation_report.py done (schema-7 report, computed totals,
-  finding_keys; 360 tests pass). Phase 1 coded; reading guide in docs/common-notes.md. Surprise: `schema` shadows BaseModel.schema.
+- 2026-12-04 Anmol: Phase 0 loader + Phase 1 contracts done in code.
+- 2026-12-04 Anmol: decided own rules for 12 fields (decision 002), LangSmith
+  instead of MLflow (003), one spec per file for the skeleton. Next: 00b, 01c.
+- 2026-12-04 Anmol: Phase 1b docs copied in; old 02-skeleton.md and
+  feature_spec_template.md deleted; Phase 0 setup items ticked (native, no dev container).
+- 2026-12-04 Anmol: supplement CSV un-ignored in .gitignore; LangSmith switch done
+  (config, langsmith dependency, root conftest.py turns tracing off in tests).
