@@ -1,3 +1,26 @@
-# Local services: Postgres, Neo4j, Cosmos DB emulator, Service Bus emulator.
-# Add each service here during Phase 0. Start with: docker compose up -d
-services: {}
+# Local services. Start with: docker compose up -d
+# Postgres serves both owners: portal tables in database "panda", LangGraph
+# checkpoints in "panda_checkpoints" (decision 004). Neo4j and the Service Bus
+# emulator are added in their own phases. No Cosmos emulator (decision 004).
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: panda
+      POSTGRES_PASSWORD: panda
+      POSTGRES_DB: panda
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Runs only on the first start with an empty volume. If the volume already
+      # exists: docker compose exec postgres createdb -U panda panda_checkpoints
+      - ./infra/docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U panda -d panda"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

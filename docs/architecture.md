@@ -41,7 +41,8 @@ Two files, same columns, read together (decision 002):
 
 | Store | Holds | Local | Cloud |
 |---|---|---|---|
-| Cosmos DB | agent case state, checkpoints | emulator | Azure |
+| PostgreSQL (checkpoints) | LangGraph checkpoints, database `panda_checkpoints` (Cosmos DB later, decision 004) | container | Azure |
+| Cosmos DB | agent case state (Phase 7) | none yet (decision 004) | Azure |
 | PostgreSQL | portal audits, cases, reviewer actions | container | Azure |
 | Databricks | Gold record, trust rules, validation reports | to decide | to decide |
 | Service Bus | evidence requests, ledger writes | emulator | Azure |
@@ -58,7 +59,7 @@ panda/
 ├── .gitignore                          # .env, seed CSVs, CLAUDE.local.md, local settings
 ├── .gitattributes                      # forces one line-ending style (Windows + Mac)
 ├── .env.example                        # names of the secrets, no real values
-├── docker-compose.yml                  # local Postgres, Neo4j, Cosmos, Service Bus
+├── docker-compose.yml                  # local Postgres (portal + checkpoints); Neo4j, Service Bus later
 ├── pyproject.toml                      # Python dependencies and tool settings
 │
 ├── .claude/                            # Claude Code configuration ONLY
@@ -102,6 +103,7 @@ panda/
 │   ├── search_plan.py
 │   ├── validation_report.py            # schema-7 report
 │   ├── finding_key.py                  # (field_name, representation, location_key)
+│   ├── aio.py                          # run_async: Windows-safe event loop (spec 02c)
 │   └── tests/
 │       ├── fixtures/                   # header-only files + sample_report.json
 │       └── test_contracts.py
@@ -115,7 +117,7 @@ panda/
 │   │   ├── langgraph_flow.py           # nodes and edges
 │   │   ├── state.py                    # the state object passed between nodes
 │   │   ├── run_case_graph.py           # run one case
-│   │   ├── checkpointer.py             # Cosmos DB checkpoints
+│   │   ├── checkpointer.py             # checkpoints: Postgres now, Cosmos later (decision 004)
 │   │   ├── tracing.py                  # LangSmith: hide inputs/outputs, run name + metadata per case
 │   │   ├── eva/
 │   │   │   ├── eva_planner.py          # trust rules -> Search Plan

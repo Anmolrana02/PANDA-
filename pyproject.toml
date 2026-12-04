@@ -8,7 +8,9 @@ description = "Agentic audit of a health insurer's provider directory"
 requires-python = ">=3.12"
 dependencies = [
     "langgraph>=1.2.25",
+    "langgraph-checkpoint-postgres>=3.2.1",
     "langsmith>=0.16.8",
+    "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
 ]
 
@@ -24,6 +26,7 @@ strict = true
 markers = [
     "live: calls a real external service (skipped by default)",
     "seed: reads the real seed CSVs (skipped when they are absent, e.g. in CI)",
+    "postgres: needs a real Postgres (CHECKPOINT_TEST_POSTGRES_URL)",
 ]
 addopts = "-m 'not live'"
 

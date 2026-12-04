@@ -164,7 +164,8 @@ Plan, bundle and report all carry `trust_matrix_version` and
 
 | Store | Holds | Local | Cloud |
 |---|---|---|---|
-| Cosmos DB | agent case state, checkpoints | emulator | Azure |
+| PostgreSQL (checkpoints) | LangGraph checkpoints, database `panda_checkpoints` (Cosmos DB later, decision 004) | container | Azure |
+| Cosmos DB | agent case state (Phase 7) | none yet (decision 004) | Azure |
 | PostgreSQL | portal audits, cases, actions | container | Azure |
 | Databricks | Gold, trust rules, reports | <decide: see decisions/> | <decide> |
 | Service Bus | evidence requests, ledger writes | emulator | Azure |
