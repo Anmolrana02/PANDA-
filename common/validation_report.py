@@ -3,7 +3,9 @@
 The portal builds the review screen only from this report, so the report
 refuses anything ambiguous instead of guessing. Every error names the entry
 and the rule, and nothing is skipped or repaired.
-Rules: docs/specs/01-contracts-02.md Part 6.
+Rules: docs/specs/01-contracts-02.md Part 6, updated by
+docs/specs/01c-contract-updates.md Part D (supplement_version, NO_SOURCE_RULE,
+rule_origin, empty sources): rules 20 and 21 are new there.
 """
 
 from collections import Counter
@@ -26,7 +28,7 @@ from pydantic import (
 )
 
 from common.evidence import DataGroup, NonEmptyStr, Npi, QualityLabel, SourceId
-from common.field_catalog import ComparisonMode, UnknownField, get_field
+from common.field_catalog import ComparisonMode, Coverage, UnknownField, get_field
 from common.finding_key import PROVIDER_SCOPE, REPORTED_ONLY_PREFIX, FindingKey
 
 __all__ = [
@@ -51,6 +53,7 @@ CONFIDENCE_FACTORS: frozenset[str] = frozenset(
     {"authority", "recency", "quality", "reliability", "corroboration"}
 )
 _TOTAL_KEYS: Final = ("total_validations", "total_conflicts", "conflicts")
+_RULE_ORIGIN_KEY: Final = "rule_origin"
 
 
 class ValidationStatus(StrEnum):
@@ -83,6 +86,7 @@ class ReasonCode(StrEnum):
     NO_VALUE = "NO_VALUE"
     NOT_REPORTED_FOR_LOCATION = "NOT_REPORTED_FOR_LOCATION"
     NOT_CORROBORATED = "NOT_CORROBORATED"
+    NO_SOURCE_RULE = "NO_SOURCE_RULE"  # PENDING_MENTOR fields only (rule 20)
 
 
 _R = ReasonCode
@@ -98,9 +102,11 @@ ALLOWED_REASONS: Mapping[ValidationStatus, frozenset[ReasonCode]] = MappingProxy
                 _R.MISSING_EVIDENCE_VALUE,
                 _R.NOT_REPORTED_FOR_LOCATION,
                 _R.NOT_CORROBORATED,
+                _R.NO_SOURCE_RULE,
             }
         ),
-        ValidationStatus.FATAL_FLAW: frozenset(ReasonCode),  # a safety flag, any reason
+        # A safety flag: any reason, except NO_SOURCE_RULE (only with CANNOT_BE_VERIFIED).
+        ValidationStatus.FATAL_FLAW: frozenset(ReasonCode) - {_R.NO_SOURCE_RULE},
     }
 )
 """Which reason codes each status allows (spec table)."""
@@ -240,12 +246,35 @@ class ValidationEntry(_Frozen):
     def _fail(self, rule: int, message: str) -> NoReturn:
         raise ValueError(f"entry {self.label}: rule {rule}: {message}")
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def rule_origin(self) -> Coverage:
+        """Where this field's source rules come from, read from the field catalog."""
+        return get_field(self.field).coverage
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _given_rule_origin_must_match(cls, data: Any, handler: Callable[[Any], Self]) -> Self:
+        # Same treatment as typed-in report totals: accepted only if it equals the catalog.
+        given: Any = None
+        has_given = isinstance(data, Mapping) and _RULE_ORIGIN_KEY in data
+        if has_given:
+            data = dict(data)
+            given = data.pop(_RULE_ORIGIN_KEY)
+        entry = handler(data)
+        if has_given and given != entry.rule_origin:
+            entry._fail(
+                3, f"rule_origin is worked out from the field catalog ({entry.rule_origin!r})"
+            )
+        return entry
+
     @model_validator(mode="after")
     def _check_entry(self) -> Self:
         try:
-            expected_mode = get_field(self.field).mode
+            spec = get_field(self.field)
         except UnknownField:
             self._fail(4, f"unknown field {self.field!r}")
+        expected_mode = spec.mode
         if self.comparison_mode is not expected_mode:
             if self.comparison_mode is ComparisonMode.SET:
                 self._fail(5, "only practice_locations may be SET")
@@ -256,9 +285,29 @@ class ValidationEntry(_Frozen):
         if repeated := [row_id for row_id, count in ids.items() if count > 1]:
             self._fail(6, f"validation_row_id repeated: {repeated}")
         cited = {summary.source_id for summary in self.sources}
+        pending = spec.coverage is Coverage.PENDING_MENTOR
         for row in self.validation_rows:
             self._check_row(row, cited)
+            self._check_source_rule(row, pending)
         return self
+
+    def _check_source_rule(self, row: ValidationRow, pending: bool) -> None:
+        """Rules 20-21: NO_SOURCE_RULE only for PENDING_MENTOR fields; no source, no verdict."""
+        row_label = f"row {row.validation_row_id!r}"
+        no_rule = row.reason_code is ReasonCode.NO_SOURCE_RULE
+        unverified = row.validation_status is ValidationStatus.CANNOT_BE_VERIFIED
+        if no_rule and not pending:
+            self._fail(20, f"{row_label}: NO_SOURCE_RULE is only for PENDING_MENTOR fields")
+        if pending and not (no_rule and unverified):
+            self._fail(
+                20,
+                f"{row_label}: a PENDING_MENTOR field must be CANNOT_BE_VERIFIED "
+                "with NO_SOURCE_RULE",
+            )
+        if not self.sources and not unverified:
+            self._fail(
+                21, f"{row_label}: sources are empty, so every row must be CANNOT_BE_VERIFIED"
+            )
 
     def _check_row(self, row: ValidationRow, cited: set[SourceId]) -> None:
         row_label = f"row {row.validation_row_id!r}"
@@ -326,6 +375,7 @@ class ValidationReport(_Frozen):
     validated_at: AwareDatetime
     gold_version: NonEmptyStr
     trust_matrix_version: NonEmptyStr
+    supplement_version: NonEmptyStr
     validations: tuple[ValidationEntry, ...]
 
     @field_validator("validated_at")

@@ -2,7 +2,7 @@
 
 Save as `docs/specs/01c-contract-updates.md`.
 Owner: Anmol + teammate (common/ is shared: BOTH must agree before merging).
-Phase in plan.md: 1b. Status: draft v2 (2026-12-04, after checking the code).
+Phase in plan.md: 1b. Status: draft v3 (2026-12-04; v3 fixes the empty-sources rule in Part D).
 Why: decision 002 (our own rules for uncovered fields) and decision 003
 (LangSmith). Changes four finished contracts. `states.py` and `finding_key.py`
 do not change.
@@ -155,8 +155,11 @@ builds a bundle.
    existing tests do not need changing for rule_origin; the JSON output
    includes it so the portal can show "rule from client" vs "rule from PANDA
    team".
-4. An entry for a PENDING_MENTOR field may have an empty `sources` tuple
-   (there is no source to ask). Every other entry keeps today's rule.
+4. Any entry may have an empty `sources` tuple: a PENDING_MENTOR field (there
+   is no source to ask), or a planned field that had no active or allowed
+   source. But if an entry's `sources` is empty, ALL its rows must be
+   CANNOT_BE_VERIFIED. Nothing can be confirmed or flagged without a source.
+   (v2 said "every other entry keeps today's rule"; there was no such rule.)
 5. Update `common/tests/fixtures/sample_report.json`: add
    `supplement_version`, and add one entry for `license_number`:
    - comparison_mode ONE_TO_ONE, data_group ATTESTATION, sources empty,
@@ -181,7 +184,8 @@ builds a bundle.
 | D6 | license_number row CANNOT_BE_VERIFIED + NO_VALUE | validate | error (must be NO_SOURCE_RULE) |
 | D7 | license_number entry from the fixture | read rule_origin | PENDING_MENTOR; degree entry gives CLIENT_RULE; office_hours gives TEAM_RULE |
 | D8 | entry JSON with a typed-in rule_origin that disagrees with the catalog | validate | same behaviour as typed-in totals |
-| D9 | degree entry with empty sources | validate | error (empty only for PENDING_MENTOR) |
+| D9 | degree entry with empty sources and a CONFIRMED row | validate | error (no source, so every row must be CANNOT_BE_VERIFIED) |
+| D10 | degree entry with empty sources, all rows CANNOT_BE_VERIFIED (e.g. NOT_CORROBORATED) | validate | valid |
 
 ---
 
@@ -197,9 +201,28 @@ builds a bundle.
 ## Tasks
 
 - [ ] Teammate agrees to these changes (comment on the PR or in chat)
-- [ ] Part A tests, then code
-- [ ] Part B tests, then code
-- [ ] Part C tests, then code
-- [ ] Part D tests, then code
-- [ ] ruff, mypy, pytest pass
-- [ ] Tick the task in docs/plan.md, add a session log line
+      (agreed to v2 in chat; v3's empty-sources rule still needs their look on the PR)
+- [x] Part A tests, then code
+- [x] Part B tests, then code
+- [x] Part C tests, then code
+- [x] Part D tests, then code
+- [x] ruff, mypy, pytest pass
+- [x] Tick the task in docs/plan.md, add a session log line
+
+## Notes (2026-12-04, after coding)
+
+- One commit per part on `feat/01c-contract-updates`; every commit is green.
+- Part A also changed `search_plan.py:184` (COVERED -> CLIENT_RULE or TEAM_RULE)
+  so the Part A commit stays green; `test_s04` moved to `license_number` then
+  (Part B point 4).
+- Extra tests beyond the tables: a05b (supplement fixture = TEAM_RULE trust
+  names, 12), a06b (first_build_fields in catalog order), b06b (TEAM_RULE field
+  unplanned with NO_TRUST_ROWS / NO_ALLOWED_SOURCE stays valid), d07b
+  (rule_origin in JSON), d08b (JSON round trip with rule_origin).
+- Part C tests are `test_bc1` / `test_bc2`: `test_c..` is the field catalog.
+- Validation report: new rules are numbered 20 (NO_SOURCE_RULE) and 21 (empty
+  sources); a typed-in rule_origin fails as "rule 3", like typed-in totals.
+  Rule 13 runs before rule 20, so CONFIRMED / FATAL_FLAW + NO_SOURCE_RULE
+  reports the rule 13 message.
+- Empty-sources error tests clear the row's `evidence_sources` too, or rule 7
+  ("cites sources not in the entry's sources") fires first.

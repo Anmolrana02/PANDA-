@@ -27,8 +27,10 @@ from common.field_catalog import (
     UnknownField,
     all_fields,
     covered_fields,
+    first_build_fields,
     get_field,
     location_fields,
+    pending_fields,
     provider_fields,
 )
 from common.finding_key import PROVIDER_SCOPE, FindingKey
@@ -55,7 +57,13 @@ from common.states import (
     is_final,
     require_transition,
 )
-from common.validation_report import ConflictRef, ReasonCode, ValidationReport
+from common.validation_report import (
+    ConflictRef,
+    ReasonCode,
+    ValidationEntry,
+    ValidationReport,
+    ValidationStatus,
+)
 
 # --- Part 1: states (docs/specs/01-contracts.md) ---
 
@@ -260,11 +268,33 @@ def test_rule6_tables_are_read_only() -> None:
         AGENT_CASE_MOVES[A.CREATED] = frozenset()  # type: ignore[index]
 
 
-# --- Part 2: field catalog (docs/specs/01-contracts.md) ---
+# --- Part 2: field catalog (docs/specs/01-contracts.md, updated by 01c Part A) ---
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
 NO_GOLD_COLUMN = {"network_participation", "license_status", "license_number", "expiration_date"}
+PENDING = {
+    "accreditation_status",
+    "network_participation",
+    "license_status",
+    "license_number",
+    "expiration_date",
+}
+FIRST_BUILD = [
+    "npi_type",
+    "provider_name",
+    "provider_suffix",
+    "gender",
+    "degree",
+    "specialty",
+    "role",
+    "practice_address",
+    "practice_locations",
+    "location_name",
+    "phone",
+    "website",
+    "accepting_new_patients",
+]
 
 
 def _lines(path: Path) -> list[str]:
@@ -274,8 +304,16 @@ def _lines(path: Path) -> list[str]:
     ]
 
 
-def _catalog_trust_names() -> set[str]:
-    return {name for spec in all_fields() for name in spec.trust_fields}
+def _trust_names(*coverages: Coverage) -> set[str]:
+    """Trust names of every catalog field whose coverage is one of `coverages`."""
+    return {
+        name for spec in all_fields() if spec.coverage in coverages for name in spec.trust_fields
+    }
+
+
+def _client_trust_names() -> set[str]:
+    """Catalog trust names that are client trust.csv names: CLIENT_RULE fields plus npi_type."""
+    return _trust_names(Coverage.CLIENT_RULE) | set(get_field("npi_type").trust_fields)
 
 
 def test_c01_catalog_has_29_fields() -> None:
@@ -287,9 +325,10 @@ def test_c02_names_and_order_match_audit_fields_txt() -> None:
     assert [spec.name for spec in all_fields()] == expected
 
 
-def test_c03_thirteen_covered_fields() -> None:
-    assert len(covered_fields()) == 13
-    assert all(spec.coverage is Coverage.COVERED for spec in covered_fields())
+def test_c03_covered_fields_have_client_or_team_rules() -> None:
+    assert all(
+        spec.coverage in (Coverage.CLIENT_RULE, Coverage.TEAM_RULE) for spec in covered_fields()
+    )
 
 
 def test_c04_only_practice_locations_uses_set() -> None:
@@ -301,7 +340,7 @@ def test_c05_phone() -> None:
     assert spec.level is FieldLevel.LOCATION
     assert spec.mode is ComparisonMode.BY_LOCATION
     assert spec.gold_columns == ("phone_number",)
-    assert spec.coverage is Coverage.COVERED
+    assert spec.coverage is Coverage.CLIENT_RULE
 
 
 def test_c06_specialty_trust_names_use_trust_spelling() -> None:
@@ -311,8 +350,9 @@ def test_c06_specialty_trust_names_use_trust_spelling() -> None:
     )
 
 
-def test_c07_office_hours_pending_mentor() -> None:
-    spec = get_field("office_hours")
+def test_c07_accreditation_status_pending_mentor() -> None:
+    # office_hours used to be the example here; it now has a TEAM_RULE (see A2).
+    spec = get_field("accreditation_status")
     assert spec.trust_fields == ()
     assert spec.coverage is Coverage.PENDING_MENTOR
 
@@ -332,9 +372,9 @@ def test_c10_every_gold_column_is_real() -> None:
     assert used - real == set()
 
 
-def test_c11_every_trust_name_is_real() -> None:
+def test_c11_every_client_rule_trust_name_is_real() -> None:
     real = set(_lines(FIXTURES / "trust_field_names.txt"))
-    assert _catalog_trust_names() - real == set()
+    assert _trust_names(Coverage.CLIENT_RULE) - real == set()
 
 
 def test_c12_field_spec_is_frozen() -> None:
@@ -353,15 +393,77 @@ def test_c13_provider_and_location_fields_partition_catalog() -> None:
 
 @pytest.mark.parametrize("spec", all_fields(), ids=lambda s: s.name)
 def test_c14_coverage_matches_trust_fields(spec: FieldSpec) -> None:
-    expected = Coverage.COVERED if spec.trust_fields else Coverage.PENDING_MENTOR
-    assert spec.coverage is expected
+    # CLIENT_RULE and TEAM_RULE fields have trust names; PENDING_MENTOR fields have none.
+    assert (spec.coverage is Coverage.PENDING_MENTOR) == (not spec.trust_fields)
 
 
-def test_c15_ignored_plus_catalog_cover_all_trust_names() -> None:
+def test_c15_ignored_plus_catalog_cover_all_client_trust_names() -> None:
     real = set(_lines(FIXTURES / "trust_field_names.txt"))
     assert len(real) == 21
-    assert IGNORED_TRUST_FIELDS.isdisjoint(_catalog_trust_names())
-    assert IGNORED_TRUST_FIELDS | _catalog_trust_names() == real
+    assert IGNORED_TRUST_FIELDS.isdisjoint(_client_trust_names())
+    assert IGNORED_TRUST_FIELDS | _client_trust_names() == real
+
+
+# Acceptance cases A1-A8 (docs/specs/01c-contract-updates.md Part A)
+
+
+def test_a01_count_by_coverage() -> None:
+    counts = {c: sum(1 for s in all_fields() if s.coverage is c) for c in Coverage}
+    assert counts == {Coverage.CLIENT_RULE: 12, Coverage.TEAM_RULE: 12, Coverage.PENDING_MENTOR: 5}
+
+
+def test_a02_office_hours_team_rule() -> None:
+    spec = get_field("office_hours")
+    assert spec.coverage is Coverage.TEAM_RULE
+    assert spec.trust_fields == ("office_hours",)
+
+
+def test_a03_npi_type_team_rule() -> None:
+    assert get_field("npi_type").coverage is Coverage.TEAM_RULE
+
+
+def test_a04_license_number_pending_mentor() -> None:
+    spec = get_field("license_number")
+    assert spec.coverage is Coverage.PENDING_MENTOR
+    assert spec.trust_fields == ()
+    assert spec.gold_columns == ()
+
+
+def test_a05_every_team_rule_trust_name_is_in_supplement() -> None:
+    supplement = set(_lines(FIXTURES / "supplement_field_names.txt"))
+    assert _trust_names(Coverage.TEAM_RULE) - supplement == set()
+
+
+def test_a05b_supplement_fixture_has_12_names_all_used_by_team_rule_fields() -> None:
+    supplement = set(_lines(FIXTURES / "supplement_field_names.txt"))
+    assert len(supplement) == 12
+    assert _trust_names(Coverage.TEAM_RULE) == supplement
+
+
+def test_a06_first_build_fields() -> None:
+    fields = first_build_fields()
+    assert [s.name for s in fields] == FIRST_BUILD
+    team = [s.name for s in fields if s.coverage is Coverage.TEAM_RULE]
+    assert team == ["npi_type"]
+
+
+def test_a06b_first_build_fields_keep_catalog_order() -> None:
+    order = [s.name for s in all_fields()]
+    names = [s.name for s in first_build_fields()]
+    assert names == sorted(names, key=order.index)
+
+
+def test_a07_covered_fields_are_24() -> None:
+    names = [s.name for s in covered_fields()]
+    assert len(names) == 24
+    assert set(names) == {s.name for s in all_fields()} - PENDING
+
+
+def test_a08_pending_fields() -> None:
+    fields = pending_fields()
+    assert {s.name for s in fields} == PENDING
+    assert len(fields) == 5
+    assert all(s.coverage is Coverage.PENDING_MENTOR for s in fields)
 
 
 # Extra rule tests (rules 2, 5, 8, 9)
@@ -386,7 +488,11 @@ def test_rule9_only_four_fields_lack_gold_columns() -> None:
 
 @pytest.mark.parametrize(
     ("trust_fields", "coverage"),
-    [(("phone_number",), Coverage.PENDING_MENTOR), ((), Coverage.COVERED)],
+    [
+        (("phone_number",), Coverage.PENDING_MENTOR),
+        ((), Coverage.CLIENT_RULE),
+        ((), Coverage.TEAM_RULE),
+    ],
 )
 def test_rule8_model_rejects_wrong_coverage(
     trust_fields: tuple[str, ...], coverage: Coverage
@@ -632,6 +738,7 @@ def _bundle(*assertions: EvidenceAssertion, **overrides: Any) -> EvidenceBundle:
         "data_group": DataGroup.IDENTITY,
         "gold_version": "gold-2026-11-01",
         "trust_matrix_version": "trust-v1",
+        "supplement_version": "supplement-v1",
         "correlation_id": "corr-1",
         "created_at": RETRIEVED,
         "assertions": assertions or (_assertion(),),
@@ -744,6 +851,26 @@ def test_e20_empty_gold_version_refused() -> None:
         _bundle(gold_version="")
 
 
+# Acceptance cases C1-C2 (docs/specs/01c-contract-updates.md Part C)
+
+
+def test_bc1_bundle_empty_supplement_version_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        _bundle(supplement_version="")
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_bc2_bundle_with_both_versions_json_round_trip() -> None:
+    b = _bundle(trust_matrix_version="client-v2", supplement_version="panda-supplement-v0.1")
+    dumped = json.loads(b.model_dump_json())
+    assert dumped["trust_matrix_version"] == "client-v2"
+    assert dumped["supplement_version"] == "panda-supplement-v0.1"
+    assert EvidenceBundle.model_validate_json(b.model_dump_json()) == b
+
+
 # Extra tests for Part 4 rules that no numbered case covers
 
 
@@ -847,8 +974,10 @@ def test_ev_location_ref_needs_display_address() -> None:
         LocationRef(display_address="")
 
 
-# --- Part 5: search plan (docs/specs/01-contracts-02.md) ---
+# --- Part 5: search plan (docs/specs/01-contracts-02.md, updated by 01c Part B) ---
 # Trust weights below are example data for the shape only, not trust-matrix values.
+
+SUPPLEMENT_VERSION = "panda-supplement-v0.1-2026-12-04"
 
 
 def _task(**overrides: Any) -> SourceTask:
@@ -874,12 +1003,13 @@ def _plan(**overrides: Any) -> SearchPlan:
         "case_type": CaseType.TARGETED,
         "gold_version": "gold-2026-11-01",
         "trust_matrix_version": "client-v2.0-caqh-nppes-web-google-2026-10-21",
+        "supplement_version": SUPPLEMENT_VERSION,
         "plan_version": "planner-0.1",
-        "requested_fields": ("npi_type", "provider_name", "gender", "office_hours"),
+        "requested_fields": ("npi_type", "provider_name", "gender", "license_number"),
         "tasks": (_task(),),
         "skipped_sources": (),
         "unplanned_fields": (
-            UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+            UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
         ),
     }
     data.update(overrides)
@@ -946,17 +1076,26 @@ def test_s03_field_in_task_and_unplanned_refused() -> None:
 
 def test_s04_pending_mentor_field_in_task_refused() -> None:
     task = _task(
-        fields=("npi_type", "provider_name", "gender", "office_hours"),
-        trust_weights={"npi_type": 0.85, "provider_name": 0.3, "gender": 0.3, "office_hours": 0.5},
+        fields=("npi_type", "provider_name", "gender", "license_number"),
+        trust_weights={
+            "npi_type": 0.85,
+            "provider_name": 0.3,
+            "gender": 0.3,
+            "license_number": 0.5,
+        },
     )
     with pytest.raises(ValidationError, match="no trust rows"):
-        _plan(tasks=(task,), unplanned_fields=())
+        _plan(
+            requested_fields=("npi_type", "provider_name", "gender", "license_number"),
+            tasks=(task,),
+            unplanned_fields=(),
+        )
 
 
 def test_s05_task_field_not_requested_refused() -> None:
     with pytest.raises(ValidationError):
         _plan(
-            requested_fields=("npi_type", "provider_name", "office_hours"),
+            requested_fields=("npi_type", "provider_name", "license_number"),
         )
 
 
@@ -1035,14 +1174,98 @@ def test_s17_plan_is_frozen() -> None:
 
 def test_s18_no_tasks_all_unplanned_valid() -> None:
     plan = _plan(
-        requested_fields=("office_hours", "gender"),
+        requested_fields=("license_number", "gender"),
         tasks=(),
         unplanned_fields=(
-            UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+            UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
             UnplannedField(field_name="gender", reason=UnplannedReason.NO_ALLOWED_SOURCE),
         ),
     )
     assert plan.tasks == ()
+
+
+# Acceptance cases B1-B7 (docs/specs/01c-contract-updates.md Part B)
+
+
+def _office_hours_task() -> SourceTask:
+    return _task(
+        task_id="provider_website:location",
+        source_id=SourceId.PROVIDER_WEBSITE,
+        data_group=DataGroup.LOCATION,
+        fields=("office_hours",),
+        trust_weights={"office_hours": 0.5},
+        search_params={"url": "https://example.org"},
+    )
+
+
+def test_b01_empty_supplement_version_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        _plan(supplement_version="")
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_b02_team_rule_field_in_task_valid() -> None:
+    plan = _plan(
+        requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+        tasks=(_task(), _office_hours_task()),
+        unplanned_fields=(),
+    )
+    assert plan.tasks_for_field("office_hours") == (plan.tasks[1],)
+
+
+def test_b03_pending_mentor_field_in_task_refused() -> None:
+    task = _task(
+        task_id="caqh:attestation",
+        source_id=SourceId.CAQH,
+        data_group=DataGroup.ATTESTATION,
+        fields=("license_number",),
+        trust_weights={"license_number": 0.5},
+    )
+    with pytest.raises(ValidationError, match="no trust rows"):
+        _plan(tasks=(_task(), task), unplanned_fields=())
+
+
+def test_b04_pending_mentor_field_unplanned_with_pending_mentor_valid() -> None:
+    plan = _plan()
+    assert plan.unplanned_fields == (
+        UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
+    )
+
+
+def test_b05_pending_mentor_field_with_other_reason_refused() -> None:
+    entry = UnplannedField(field_name="license_number", reason=UnplannedReason.NO_TRUST_ROWS)
+    with pytest.raises(ValidationError, match="must use reason PENDING_MENTOR"):
+        _plan(unplanned_fields=(entry,))
+
+
+def test_b06_team_rule_field_with_pending_mentor_reason_refused() -> None:
+    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason.PENDING_MENTOR)
+    with pytest.raises(ValidationError, match="only for PENDING_MENTOR fields"):
+        _plan(
+            requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+            unplanned_fields=(entry,),
+        )
+
+
+@pytest.mark.parametrize("reason", ["NO_TRUST_ROWS", "NO_ALLOWED_SOURCE"])
+def test_b06b_team_rule_field_unplanned_with_old_reasons_valid(reason: str) -> None:
+    # A TEAM_RULE field whose rules are inactive or not allowed at planning time.
+    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason(reason))
+    plan = _plan(
+        requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+        unplanned_fields=(entry,),
+    )
+    assert plan.unplanned_fields == (entry,)
+
+
+def test_b07_updated_example_json_round_trip() -> None:
+    plan = _plan()
+    assert plan.supplement_version == SUPPLEMENT_VERSION
+    assert json.loads(plan.model_dump_json())["supplement_version"] == SUPPLEMENT_VERSION
+    assert SearchPlan.model_validate_json(plan.model_dump_json()) == plan
 
 
 # Extra tests for Part 5 rules that no numbered case covers
@@ -1056,26 +1279,26 @@ def test_sp_rule1_plan_header(override: dict[str, Any]) -> None:
 
 def test_sp_rule2_unknown_requested_field_refused() -> None:
     with pytest.raises(ValidationError, match="unknown field"):
-        _plan(requested_fields=("npi_type", "provider_name", "gender", "office_hours", "fax"))
+        _plan(requested_fields=("npi_type", "provider_name", "gender", "license_number", "fax"))
 
 
 def test_sp_rule2_duplicate_requested_field_refused() -> None:
     with pytest.raises(ValidationError):
-        _plan(requested_fields=("npi_type", "provider_name", "gender", "office_hours", "gender"))
+        _plan(requested_fields=("npi_type", "provider_name", "gender", "license_number", "gender"))
 
 
 def test_sp_rule3_unplanned_field_not_requested_refused() -> None:
     with pytest.raises(ValidationError):
         _plan(
             unplanned_fields=(
-                UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
-                UnplannedField(field_name="weekend_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+                UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
+                UnplannedField(field_name="license_status", reason=UnplannedReason.PENDING_MENTOR),
             )
         )
 
 
 def test_sp_rule3_unplanned_field_twice_refused() -> None:
-    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS)
+    entry = UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR)
     with pytest.raises(ValidationError):
         _plan(unplanned_fields=(entry, entry))
 
@@ -1124,6 +1347,7 @@ def test_sp_rule9_secret_value_hidden_in_plan_errors() -> None:
                 "case_type": "TARGETED",
                 "gold_version": "g",
                 "trust_matrix_version": "t",
+                "supplement_version": "s",
                 "plan_version": "p",
                 "requested_fields": ["gender"],
                 "tasks": [
@@ -1160,7 +1384,7 @@ def test_sp_task_lookup() -> None:
 
 
 def test_sp_tasks_for_unplanned_field_is_empty() -> None:
-    assert _plan().tasks_for_field("office_hours") == ()
+    assert _plan().tasks_for_field("license_number") == ()
 
 
 def test_sp_discovery_task_and_skip_detail_valid() -> None:
@@ -1181,7 +1405,7 @@ def test_sp_discovery_task_and_skip_detail_valid() -> None:
     )
     plan = _plan(
         case_type=CaseType.COVERAGE,
-        requested_fields=("npi_type", "provider_name", "gender", "office_hours", "website"),
+        requested_fields=("npi_type", "provider_name", "gender", "license_number", "website"),
         tasks=(_task(), discovery),
         skipped_sources=(skip,),
     )
@@ -1195,7 +1419,7 @@ def test_sp_extra_keys_refused() -> None:
         _plan(route="HITL")
 
 
-# --- Part 6: validation report (docs/specs/01-contracts-02.md) ---
+# --- Part 6: validation report (docs/specs/01-contracts-02.md, updated by 01c Part D) ---
 
 SAMPLE_REPORT = FIXTURES / "sample_report.json"
 ADDR = "addr:22 elm st|springfield ma 01103"
@@ -1221,17 +1445,22 @@ def _row(data: dict[str, Any], entry: int, row: int) -> dict[str, Any]:
     return found
 
 
-DEGREE, LOCATIONS, PHONE = 0, 1, 2
+DEGREE, LOCATIONS, PHONE, LICENSE = 0, 1, 2, 3
 
 
 def test_r01_sample_is_valid() -> None:
     report = _load(_sample())
-    assert [e.field for e in report.validations] == ["degree", "practice_locations", "phone"]
+    assert [e.field for e in report.validations] == [
+        "degree",
+        "practice_locations",
+        "phone",
+        "license_number",
+    ]
 
 
 def test_r02_totals_come_from_entries() -> None:
     report = _load(_sample())
-    assert report.total_validations == 3
+    assert report.total_validations == 4
     assert report.total_conflicts == 1
 
 
@@ -1380,7 +1609,7 @@ def test_r22_finding_keys_one_per_row_in_order() -> None:
     report = _load(_sample())
     keys = report.finding_keys()
     row_ids = [row.validation_row_id for e in report.validations for row in e.validation_rows]
-    assert len(keys) == 5
+    assert len(keys) == 6
     assert [k.row_id() for k in keys] == row_ids
     assert keys[0] == FindingKey.for_provider("degree", "HPHC")
     assert keys[2].is_reported_only()
@@ -1404,11 +1633,147 @@ def test_r25_typed_in_totals_must_match() -> None:
         _load(data)
     good = _sample()
     good.update(
-        total_validations=3,
+        total_validations=4,
         total_conflicts=1,
         conflicts=[{"field": "phone", "representation": "HPHC"}],
     )
     assert _load(good).total_conflicts == 1
+
+
+# Acceptance cases D1-D9 (docs/specs/01c-contract-updates.md Part D)
+
+
+def _office_hours_entry(data: dict[str, Any]) -> dict[str, Any]:
+    """The phone entry, renamed to office_hours (a TEAM_RULE BY_LOCATION field)."""
+    entry = copy.deepcopy(_entry(data, PHONE))
+    entry["field"] = "office_hours"
+    for row in entry["validation_rows"]:
+        row["validation_row_id"] = f"office_hours:{row['location_group_id']}"
+    return entry
+
+
+def test_d01_updated_sample_is_valid() -> None:
+    report = _load(_sample())
+    assert report.supplement_version == "panda-supplement-sample-v1"
+    license_entry = report.validations[LICENSE]
+    assert license_entry.sources == ()
+    row = license_entry.validation_rows[0]
+    assert row.validation_status is ValidationStatus.CANNOT_BE_VERIFIED
+    assert row.reason_code is ReasonCode.NO_SOURCE_RULE
+
+
+def test_d02_empty_supplement_version_refused() -> None:
+    data = _sample()
+    data["supplement_version"] = ""
+    with pytest.raises(ValidationError) as caught:
+        _load(data)
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_d03_confirmed_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["validation_status"] = "CONFIRMED"
+    with pytest.raises(ValidationError, match="reason NO_SOURCE_RULE is not allowed for CONFIRMED"):
+        _load(data)
+
+
+def test_d04_fatal_flaw_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["validation_status"] = "FATAL_FLAW"
+    with pytest.raises(
+        ValidationError, match="reason NO_SOURCE_RULE is not allowed for FATAL_FLAW"
+    ):
+        _load(data)
+
+
+def test_d05_client_rule_field_with_no_source_rule_refused() -> None:
+    data = _sample()
+    _row(data, DEGREE, 0).update(
+        validation_status="CANNOT_BE_VERIFIED",
+        reason_code="NO_SOURCE_RULE",
+        recommended_value=None,
+    )
+    with pytest.raises(ValidationError, match="NO_SOURCE_RULE is only for PENDING_MENTOR fields"):
+        _load(data)
+
+
+def test_d06_pending_mentor_field_must_use_no_source_rule() -> None:
+    data = _sample()
+    _row(data, LICENSE, 0)["reason_code"] = "NO_VALUE"
+    with pytest.raises(
+        ValidationError, match="PENDING_MENTOR field must be CANNOT_BE_VERIFIED with NO_SOURCE_RULE"
+    ):
+        _load(data)
+
+
+def test_d07_rule_origin_read_from_catalog() -> None:
+    data = _sample()
+    report = _load(data)
+    assert report.validations[LICENSE].rule_origin is Coverage.PENDING_MENTOR
+    assert report.validations[DEGREE].rule_origin is Coverage.CLIENT_RULE
+    office_hours = ValidationEntry.model_validate(_office_hours_entry(data))
+    assert office_hours.rule_origin is Coverage.TEAM_RULE
+
+
+def test_d07b_rule_origin_is_written_to_json() -> None:
+    dumped = json.loads(_load(_sample()).model_dump_json())
+    origins = [(e["field"], e["rule_origin"]) for e in dumped["validations"]]
+    assert origins == [
+        ("degree", "CLIENT_RULE"),
+        ("practice_locations", "CLIENT_RULE"),
+        ("phone", "CLIENT_RULE"),
+        ("license_number", "PENDING_MENTOR"),
+    ]
+
+
+def test_d08_typed_in_rule_origin_must_match_catalog() -> None:
+    # Same behaviour as typed-in totals (test_r25): a wrong value is refused,
+    # a matching one is accepted.
+    data = _sample()
+    _entry(data, DEGREE)["rule_origin"] = "TEAM_RULE"
+    with pytest.raises(ValidationError, match="rule_origin is worked out from the field catalog"):
+        _load(data)
+    good = _sample()
+    _entry(good, DEGREE)["rule_origin"] = "CLIENT_RULE"
+    _entry(good, LICENSE)["rule_origin"] = "PENDING_MENTOR"
+    assert _load(good).validations[DEGREE].rule_origin is Coverage.CLIENT_RULE
+
+
+def test_d08b_report_json_with_rule_origin_round_trips() -> None:
+    report = _load(_sample())
+    assert ValidationReport.model_validate_json(report.model_dump_json()) == report
+
+
+def _degree_without_sources(data: dict[str, Any]) -> dict[str, Any]:
+    """Empty the degree entry's sources (and its row's citations, or rule 7 fires first)."""
+    _entry(data, DEGREE)["sources"] = []
+    row = _row(data, DEGREE, 0)
+    row["evidence_sources"] = []
+    return row
+
+
+def test_d09_empty_sources_with_confirmed_row_refused() -> None:
+    data = _sample()
+    assert _degree_without_sources(data)["validation_status"] == "CONFIRMED"
+    with pytest.raises(
+        ValidationError, match="sources are empty, so every row must be CANNOT_BE_VERIFIED"
+    ):
+        _load(data)
+
+
+def test_d10_empty_sources_with_cannot_be_verified_rows_valid() -> None:
+    data = _sample()
+    _degree_without_sources(data).update(
+        validation_status="CANNOT_BE_VERIFIED",
+        reason_code="NOT_CORROBORATED",
+        recommended_value=None,
+    )
+    entry = _load(data).validations[DEGREE]
+    assert entry.sources == ()
+    assert entry.rule_origin is Coverage.CLIENT_RULE
 
 
 # Extra tests for Part 6 rules that no numbered case covers
@@ -1499,7 +1864,8 @@ def test_rp_rule12_directory_id_must_equal_group() -> None:
         _load(data)
 
 
-def test_rp_rule13_fatal_flaw_accepts_any_reason() -> None:
+def test_rp_rule13_fatal_flaw_accepts_any_other_reason() -> None:
+    # Any reason except NO_SOURCE_RULE (see D4).
     data = _sample()
     row = _row(data, DEGREE, 0)
     row["validation_status"] = "FATAL_FLAW"
@@ -1531,7 +1897,7 @@ def test_rp_rule9_applies_per_representation() -> None:
     rep_b["representation"] = "REP_B"
     data["validations"].append(rep_b)
     report = _load(data)
-    assert report.total_validations == 4
+    assert report.total_validations == 5
     assert report.finding_keys()[-1] == FindingKey.for_provider("degree", "REP_B")
 
 

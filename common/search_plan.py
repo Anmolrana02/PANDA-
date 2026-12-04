@@ -3,7 +3,8 @@
 The planner node writes it and the evidence node follows it in order. One
 SourceTask produces one EvidenceBundle (same source, same data group). This
 file only defines and checks the shape; it never chooses or reorders sources.
-Rules: docs/specs/01-contracts-02.md Part 5.
+Rules: docs/specs/01-contracts-02.md Part 5, updated by
+docs/specs/01c-contract-updates.md Part B (supplement_version, PENDING_MENTOR).
 """
 
 from collections import Counter
@@ -72,6 +73,7 @@ class UnplannedReason(StrEnum):
 
     NO_TRUST_ROWS = "NO_TRUST_ROWS"
     NO_ALLOWED_SOURCE = "NO_ALLOWED_SOURCE"
+    PENDING_MENTOR = "PENDING_MENTOR"  # only, and always, for PENDING_MENTOR catalog fields
 
 
 class _Frozen(BaseModel):
@@ -144,6 +146,22 @@ class UnplannedField(_Frozen):
     reason: UnplannedReason
 
 
+def _check_unplanned_reason(entry: UnplannedField) -> None:
+    """Reason PENDING_MENTOR goes with, and only with, a PENDING_MENTOR catalog field."""
+    pending_field = get_field(entry.field_name).coverage is Coverage.PENDING_MENTOR
+    pending_reason = entry.reason is UnplannedReason.PENDING_MENTOR
+    if pending_reason and not pending_field:
+        raise ValueError(
+            f"unplanned field {entry.field_name!r}: reason PENDING_MENTOR is only for "
+            "PENDING_MENTOR fields"
+        )
+    if pending_field and not pending_reason:
+        raise ValueError(
+            f"unplanned field {entry.field_name!r}: a PENDING_MENTOR field must use reason "
+            "PENDING_MENTOR"
+        )
+
+
 class SearchPlan(_Frozen):
     """The to-do list for one case. Task order is kept exactly, so a replay matches."""
 
@@ -152,6 +170,7 @@ class SearchPlan(_Frozen):
     case_type: CaseType
     gold_version: NonEmptyStr
     trust_matrix_version: NonEmptyStr
+    supplement_version: NonEmptyStr
     plan_version: NonEmptyStr
     requested_fields: Annotated[tuple[str, ...], Field(min_length=1)]
     tasks: tuple[SourceTask, ...]
@@ -181,7 +200,7 @@ class SearchPlan(_Frozen):
             for name in task.fields:
                 if name not in requested:
                     raise ValueError(f"{task.task_id}: field {name!r} is not in requested_fields")
-                if get_field(name).coverage is not Coverage.COVERED:
+                if get_field(name).coverage not in (Coverage.CLIENT_RULE, Coverage.TEAM_RULE):
                     raise ValueError(f"{task.task_id}: field {name!r} has no trust rows")
             pair = (task.source_id, task.data_group)
             if pair in seen:
@@ -206,6 +225,8 @@ class SearchPlan(_Frozen):
         missing = [n for n in self.requested_fields if n not in tasked and n not in unplanned]
         if missing:
             raise ValueError(f"requested fields not accounted for: {missing}")
+        for entry in self.unplanned_fields:
+            _check_unplanned_reason(entry)
 
     def tasks_for_field(self, name: str) -> tuple[SourceTask, ...]:
         """Tasks that ask about `name`, in plan order (empty if none)."""

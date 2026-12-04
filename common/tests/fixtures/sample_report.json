@@ -5,6 +5,7 @@
   "validated_at": "2026-11-20T15:00:00Z",
   "gold_version": "gold-2026-11-01",
   "trust_matrix_version": "trust-sample-v1",
+  "supplement_version": "panda-supplement-sample-v1",
   "validations": [
     {
       "schema": 7,
@@ -233,6 +234,39 @@
             "scored": false,
             "score": null,
             "action": "REVIEW",
+            "factors": null,
+            "penalties": null
+          }
+        }
+      ]
+    },
+    {
+      "schema": 7,
+      "field": "license_number",
+      "representation": "HPHC",
+      "comparison_mode": "ONE_TO_ONE",
+      "data_group": "ATTESTATION",
+      "status": "CANNOT_BE_VERIFIED",
+      "rationale": "No source rule yet; waiting on the mentor.",
+      "sources": [],
+      "validation_rows": [
+        {
+          "validation_row_id": "license_number:provider",
+          "location_group_id": null,
+          "directory_location_id": null,
+          "location_context": null,
+          "evidence_location_refs": [],
+          "comparison_type": "MISSING_VALUE",
+          "gold_value": null,
+          "evidence_value": null,
+          "recommended_value": null,
+          "validation_status": "CANNOT_BE_VERIFIED",
+          "reason_code": "NO_SOURCE_RULE",
+          "evidence_sources": [],
+          "confidence": {
+            "scored": false,
+            "score": null,
+            "action": "ANALYST_REVIEW",
             "factors": null,
             "penalties": null
           }

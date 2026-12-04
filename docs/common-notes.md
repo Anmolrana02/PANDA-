@@ -5,8 +5,9 @@
 not change anything here unless both owners agree.**
 
 Specs: `docs/specs/01-contracts-01.md` (Parts 1-3) and
-`docs/specs/01-contracts-02.md` (Parts 4-6). The specs are the source of
-truth. This file is a reading guide. Last updated 2026-11-25.
+`docs/specs/01-contracts-02.md` (Parts 4-6), changed by
+`docs/specs/01c-contract-updates.md`. The specs are the source of truth. This
+file is a reading guide. Last updated 2026-12-04 (01c Parts A-D done).
 
 ## The six files at a glance
 
@@ -84,16 +85,32 @@ There are 29 `FieldSpec`s, in `Audit Fields.txt` order. Each has:
 - `level`: PROVIDER or LOCATION
 - `mode`: ONE_TO_ONE, SET or BY_LOCATION
 - `gold_columns` and `trust_fields`
-- `coverage`: COVERED or PENDING_MENTOR
+- `coverage`: where the field's source rules come from (spec 01c Part A):
+  - CLIENT_RULE: active rules in the client's trust.csv
+  - TEAM_RULE: rules in our `data_plane/policy/trust_supplement.csv` (decision 002)
+  - PENDING_MENTOR: no rule yet; waits for the mentor
 
 Lookups:
 - `get_field(name)` raises `UnknownField`.
-- `all_fields()`, `provider_fields()`, `location_fields()` and
-  `covered_fields()` each return a tuple in catalog order.
+- Each of these returns a tuple in catalog order:
+  - `all_fields()`, `provider_fields()` and `location_fields()`
+  - `covered_fields()`: CLIENT_RULE + TEAM_RULE (24)
+  - `first_build_fields()`: the 13 built first, every CLIENT_RULE field plus `npi_type`
+  - `pending_fields()`: the 5 PENDING_MENTOR fields
 
 Key facts:
-- 13 fields are COVERED, meaning they have trust-matrix rows. 16 are
-  PENDING_MENTOR. Coverage is COVERED if and only if `trust_fields` is not empty.
+- 12 CLIENT_RULE, 12 TEAM_RULE, 5 PENDING_MENTOR = 29.
+- CLIENT_RULE and TEAM_RULE fields have at least one trust name; PENDING_MENTOR
+  fields have none. `FieldSpec` refuses any other combination. Coverage is set
+  per field in the table; it can't be inferred from `trust_fields`.
+- CLIENT_RULE trust names are client trust.csv names
+  (`trust_field_names.txt`). TEAM_RULE trust names are `canonical_field_name`
+  values in our supplement (`supplement_field_names.txt`).
+- `npi_type` is TEAM_RULE: its client rows exist but are all inactive. It still
+  counts as a client trust name in the "ignored + catalog = all 21" check.
+- The 5 PENDING_MENTOR fields: accreditation_status, network_participation,
+  license_status, license_number and expiration_date. They will be reported
+  as CANNOT_BE_VERIFIED / NO_SOURCE_RULE (01c Part D).
 - The mode follows the level:
   - PROVIDER fields are ONE_TO_ONE.
   - LOCATION fields are BY_LOCATION.
@@ -150,6 +167,8 @@ Reviewer decisions, field history and rationale are stored under it.
     UNAVAILABLE assertions, never an empty bundle.
   - Each assertion's case_id, npi, source_id and data_group must equal the
     bundle's. A mismatch is refused as "mixed sources".
+  - It pins both rule versions: `trust_matrix_version` (client) and
+    `supplement_version` (our supplement), both non-empty (01c Part C).
 - Vocabulary:
   - `SourceId`: caqh, nppes, provider_website and google_search. Its
     `.trust_matrix_name` gives "CAQH", "NPPES", "Provider Website" and "Google
@@ -173,8 +192,15 @@ To confirm in review: `raw_value` is text, so a source that returns a list store
   - `search_params` must not be empty.
   - `origin` is TRUST_MATRIX or DISCOVERY.
 - Every requested field is in a task or in `unplanned_fields`, never both and never neither.
-- Task fields must be requested and COVERED. A PENDING_MENTOR field is refused
-  as "no trust rows".
+- The plan pins both rule versions: `trust_matrix_version` (client) and
+  `supplement_version` (our supplement). Both must be non-empty (01c Part B).
+- Task fields must be requested and CLIENT_RULE or TEAM_RULE. A PENDING_MENTOR
+  field is refused as "no trust rows", so it can only be in `unplanned_fields`.
+- `UnplannedReason`: NO_TRUST_ROWS, NO_ALLOWED_SOURCE and PENDING_MENTOR.
+  - PENDING_MENTOR is allowed only for a PENDING_MENTOR catalog field, and a
+    PENDING_MENTOR field that is unplanned must use it.
+  - NO_TRUST_ROWS and NO_ALLOWED_SOURCE are for CLIENT_RULE / TEAM_RULE fields
+    whose rules turn out inactive or not allowed at planning time.
 - No two tasks may share a (source, group), and a skipped pair can't also be a task.
 - **No secrets:** a `search_params` key containing key, token, secret or
   password (any case) is refused. The error names only the key, and
@@ -186,7 +212,8 @@ To confirm in review: `raw_value` is text, so a source that returns a list store
 
 To confirm in review:
 - `task()` raises `KeyError` rather than returning None.
-- An UnplannedField's reason is not checked against the catalog.
+- An UnplannedField's reason is checked against the catalog only for
+  PENDING_MENTOR (both ways). NO_TRUST_ROWS vs NO_ALLOWED_SOURCE is not checked.
 
 ## Part 6: `validation_report.py`
 
@@ -194,14 +221,17 @@ This is the report the portal builds its review screen from. It holds:
 
 - `ValidationReport`:
   - `report_id`, `case_id`, `practitioner_npi`, `validated_at`
-  - `gold_version`, `trust_matrix_version`
+  - `gold_version`, `trust_matrix_version`, `supplement_version` (01c Part D)
   - `validations`, a tuple of entries
 - `ValidationEntry`, one per (field, representation):
   - `schema = 7`
   - `field`, `representation`, `comparison_mode`, `data_group`
   - `status` and `rationale`
-  - `sources`, a tuple of `SourceSummary`
+  - `sources`, a tuple of `SourceSummary` (may be empty, see rule 21)
   - `validation_rows`, a tuple of `ValidationRow`
+  - `rule_origin`: a computed property, the field's catalog coverage
+    (CLIENT_RULE / TEAM_RULE / PENDING_MENTOR), written to JSON so the portal
+    can show "rule from client" vs "rule from PANDA team"
 - `ValidationRow`, one comparison:
   - row ids and location fields
   - `comparison_type`
@@ -230,7 +260,17 @@ Main rules (the spec numbers 19):
   - If there is any BY_LOCATION entry, the `practice_locations` SET entry must
     come before it.
   - Each BY_LOCATION row's group, and its `location_context`, must match the SET entry's.
-- Reason codes must fit the status, from the `ALLOWED_REASONS` table. FATAL_FLAW allows any reason.
+- Reason codes must fit the status, from the `ALLOWED_REASONS` table. FATAL_FLAW
+  allows any reason except NO_SOURCE_RULE.
+- Rule 20 (01c): NO_SOURCE_RULE goes only with CANNOT_BE_VERIFIED and only on
+  the 5 PENDING_MENTOR fields; every row of a PENDING_MENTOR field must be
+  CANNOT_BE_VERIFIED + NO_SOURCE_RULE.
+- Rule 21 (01c v3): any entry may have empty `sources` (a PENDING_MENTOR field,
+  or a planned field with no active/allowed source), but then every row must be
+  CANNOT_BE_VERIFIED. Nothing is confirmed or flagged without a source.
+- `rule_origin` typed into an entry's input is treated like typed-in totals:
+  accepted only if it equals the catalog, otherwise "rule 3: rule_origin is
+  worked out from the field catalog".
 - Recommended value: CANNOT_BE_VERIFIED rows have none, and DISCREPANCY rows must have one.
 - `Confidence`:
   - When scored, the score is in [0, 1]. When unscored, the score is None.
@@ -267,12 +307,21 @@ To confirm in review:
   - `gold_columns.txt`: 46 Gold column names
   - `trust_field_names.txt`: 21 trust-matrix field names
   - `trust_source_systems.txt`: 4 source names
+  - `supplement_field_names.txt`: the 12 `canonical_field_name` values in our
+    committed `trust_supplement.csv`
+- Acceptance tests from spec 01c Part A are `test_a01..test_a08` (plus `a05b`, `a06b`);
+  Part B are `test_b01..test_b07` (plus `b06b`); Part C are `test_bc1`, `test_bc2`
+  (named `bc` because `test_c..` is the field catalog); Part D are
+  `test_d01..test_d10` (plus `d07b`, `d08b`).
 - `sample_report.json` is a hand-built report with made-up values:
   - NPI `1000000004`
   - offices `PL-0001` and `addr:22 elm st|springfield ma 01103`
-  - entries for degree, practice_locations and phone
+  - entries for degree, practice_locations, phone and license_number (the
+    PENDING_MENTOR example: no sources, one CANNOT_BE_VERIFIED / NO_SOURCE_RULE row)
+  - `supplement_version` "panda-supplement-sample-v1"
   - Every bad-report test copies it and breaks one thing.
-- Run them with `uv run pytest common`. On 2026-11-25, 360 tests passed.
+- Run them with `uv run pytest common`. On 2026-12-04, after 01c, the full suite
+  had 416 tests passing.
 
 ## Status and branches (2026-11-25)
 

@@ -3,7 +3,8 @@
 Every source adapter returns these shapes, so the validator can compare any
 source with Gold and every value traces back to its source, URL and time.
 They hold facts only: no match result, score or route.
-Rules: docs/specs/01-contracts-02.md Part 4.
+Rules: docs/specs/01-contracts-02.md Part 4, updated by
+docs/specs/01c-contract-updates.md Part C (supplement_version on the bundle).
 """
 
 from collections.abc import Mapping
@@ -154,6 +155,7 @@ class EvidenceBundle(_Frozen):
     data_group: DataGroup
     gold_version: NonEmptyStr
     trust_matrix_version: NonEmptyStr
+    supplement_version: NonEmptyStr
     correlation_id: NonEmptyStr
     created_at: AwareDatetime
     assertions: Annotated[tuple[EvidenceAssertion, ...], Field(min_length=1)]
