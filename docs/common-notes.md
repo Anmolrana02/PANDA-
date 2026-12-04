@@ -7,7 +7,7 @@ not change anything here unless both owners agree.**
 Specs: `docs/specs/01-contracts-01.md` (Parts 1-3) and
 `docs/specs/01-contracts-02.md` (Parts 4-6), changed by
 `docs/specs/01c-contract-updates.md`. The specs are the source of truth. This
-file is a reading guide. Last updated 2026-12-04 (01c Part A).
+file is a reading guide. Last updated 2026-12-04 (01c Parts A-B).
 
 ## The six files at a glance
 
@@ -190,9 +190,15 @@ To confirm in review: `raw_value` is text, so a source that returns a list store
   - `search_params` must not be empty.
   - `origin` is TRUST_MATRIX or DISCOVERY.
 - Every requested field is in a task or in `unplanned_fields`, never both and never neither.
+- The plan pins both rule versions: `trust_matrix_version` (client) and
+  `supplement_version` (our supplement). Both must be non-empty (01c Part B).
 - Task fields must be requested and CLIENT_RULE or TEAM_RULE. A PENDING_MENTOR
-  field is refused as "no trust rows". (The rest of 01c Part B, such as
-  `supplement_version` and the PENDING_MENTOR unplanned reason, is not done yet.)
+  field is refused as "no trust rows", so it can only be in `unplanned_fields`.
+- `UnplannedReason`: NO_TRUST_ROWS, NO_ALLOWED_SOURCE and PENDING_MENTOR.
+  - PENDING_MENTOR is allowed only for a PENDING_MENTOR catalog field, and a
+    PENDING_MENTOR field that is unplanned must use it.
+  - NO_TRUST_ROWS and NO_ALLOWED_SOURCE are for CLIENT_RULE / TEAM_RULE fields
+    whose rules turn out inactive or not allowed at planning time.
 - No two tasks may share a (source, group), and a skipped pair can't also be a task.
 - **No secrets:** a `search_params` key containing key, token, secret or
   password (any case) is refused. The error names only the key, and
@@ -204,7 +210,8 @@ To confirm in review: `raw_value` is text, so a source that returns a list store
 
 To confirm in review:
 - `task()` raises `KeyError` rather than returning None.
-- An UnplannedField's reason is not checked against the catalog.
+- An UnplannedField's reason is checked against the catalog only for
+  PENDING_MENTOR (both ways). NO_TRUST_ROWS vs NO_ALLOWED_SOURCE is not checked.
 
 ## Part 6: `validation_report.py`
 
@@ -287,7 +294,8 @@ To confirm in review:
   - `trust_source_systems.txt`: 4 source names
   - `supplement_field_names.txt`: the 12 `canonical_field_name` values in our
     committed `trust_supplement.csv`
-- Acceptance tests from spec 01c Part A are `test_a01..test_a08` (plus `a05b`, `a06b`).
+- Acceptance tests from spec 01c Part A are `test_a01..test_a08` (plus `a05b`, `a06b`);
+  Part B are `test_b01..test_b07` (plus `b06b`).
 - `sample_report.json` is a hand-built report with made-up values:
   - NPI `1000000004`
   - offices `PL-0001` and `addr:22 elm st|springfield ma 01103`

@@ -947,8 +947,10 @@ def test_ev_location_ref_needs_display_address() -> None:
         LocationRef(display_address="")
 
 
-# --- Part 5: search plan (docs/specs/01-contracts-02.md) ---
+# --- Part 5: search plan (docs/specs/01-contracts-02.md, updated by 01c Part B) ---
 # Trust weights below are example data for the shape only, not trust-matrix values.
+
+SUPPLEMENT_VERSION = "panda-supplement-v0.1-2026-12-04"
 
 
 def _task(**overrides: Any) -> SourceTask:
@@ -974,12 +976,13 @@ def _plan(**overrides: Any) -> SearchPlan:
         "case_type": CaseType.TARGETED,
         "gold_version": "gold-2026-11-01",
         "trust_matrix_version": "client-v2.0-caqh-nppes-web-google-2026-10-21",
+        "supplement_version": SUPPLEMENT_VERSION,
         "plan_version": "planner-0.1",
-        "requested_fields": ("npi_type", "provider_name", "gender", "office_hours"),
+        "requested_fields": ("npi_type", "provider_name", "gender", "license_number"),
         "tasks": (_task(),),
         "skipped_sources": (),
         "unplanned_fields": (
-            UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+            UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
         ),
     }
     data.update(overrides)
@@ -1065,7 +1068,7 @@ def test_s04_pending_mentor_field_in_task_refused() -> None:
 def test_s05_task_field_not_requested_refused() -> None:
     with pytest.raises(ValidationError):
         _plan(
-            requested_fields=("npi_type", "provider_name", "office_hours"),
+            requested_fields=("npi_type", "provider_name", "license_number"),
         )
 
 
@@ -1144,14 +1147,98 @@ def test_s17_plan_is_frozen() -> None:
 
 def test_s18_no_tasks_all_unplanned_valid() -> None:
     plan = _plan(
-        requested_fields=("office_hours", "gender"),
+        requested_fields=("license_number", "gender"),
         tasks=(),
         unplanned_fields=(
-            UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+            UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
             UnplannedField(field_name="gender", reason=UnplannedReason.NO_ALLOWED_SOURCE),
         ),
     )
     assert plan.tasks == ()
+
+
+# Acceptance cases B1-B7 (docs/specs/01c-contract-updates.md Part B)
+
+
+def _office_hours_task() -> SourceTask:
+    return _task(
+        task_id="provider_website:location",
+        source_id=SourceId.PROVIDER_WEBSITE,
+        data_group=DataGroup.LOCATION,
+        fields=("office_hours",),
+        trust_weights={"office_hours": 0.5},
+        search_params={"url": "https://example.org"},
+    )
+
+
+def test_b01_empty_supplement_version_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        _plan(supplement_version="")
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_b02_team_rule_field_in_task_valid() -> None:
+    plan = _plan(
+        requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+        tasks=(_task(), _office_hours_task()),
+        unplanned_fields=(),
+    )
+    assert plan.tasks_for_field("office_hours") == (plan.tasks[1],)
+
+
+def test_b03_pending_mentor_field_in_task_refused() -> None:
+    task = _task(
+        task_id="caqh:attestation",
+        source_id=SourceId.CAQH,
+        data_group=DataGroup.ATTESTATION,
+        fields=("license_number",),
+        trust_weights={"license_number": 0.5},
+    )
+    with pytest.raises(ValidationError, match="no trust rows"):
+        _plan(tasks=(_task(), task), unplanned_fields=())
+
+
+def test_b04_pending_mentor_field_unplanned_with_pending_mentor_valid() -> None:
+    plan = _plan()
+    assert plan.unplanned_fields == (
+        UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
+    )
+
+
+def test_b05_pending_mentor_field_with_other_reason_refused() -> None:
+    entry = UnplannedField(field_name="license_number", reason=UnplannedReason.NO_TRUST_ROWS)
+    with pytest.raises(ValidationError, match="must use reason PENDING_MENTOR"):
+        _plan(unplanned_fields=(entry,))
+
+
+def test_b06_team_rule_field_with_pending_mentor_reason_refused() -> None:
+    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason.PENDING_MENTOR)
+    with pytest.raises(ValidationError, match="only for PENDING_MENTOR fields"):
+        _plan(
+            requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+            unplanned_fields=(entry,),
+        )
+
+
+@pytest.mark.parametrize("reason", ["NO_TRUST_ROWS", "NO_ALLOWED_SOURCE"])
+def test_b06b_team_rule_field_unplanned_with_old_reasons_valid(reason: str) -> None:
+    # A TEAM_RULE field whose rules are inactive or not allowed at planning time.
+    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason(reason))
+    plan = _plan(
+        requested_fields=("npi_type", "provider_name", "gender", "office_hours"),
+        unplanned_fields=(entry,),
+    )
+    assert plan.unplanned_fields == (entry,)
+
+
+def test_b07_updated_example_json_round_trip() -> None:
+    plan = _plan()
+    assert plan.supplement_version == SUPPLEMENT_VERSION
+    assert json.loads(plan.model_dump_json())["supplement_version"] == SUPPLEMENT_VERSION
+    assert SearchPlan.model_validate_json(plan.model_dump_json()) == plan
 
 
 # Extra tests for Part 5 rules that no numbered case covers
@@ -1165,26 +1252,26 @@ def test_sp_rule1_plan_header(override: dict[str, Any]) -> None:
 
 def test_sp_rule2_unknown_requested_field_refused() -> None:
     with pytest.raises(ValidationError, match="unknown field"):
-        _plan(requested_fields=("npi_type", "provider_name", "gender", "office_hours", "fax"))
+        _plan(requested_fields=("npi_type", "provider_name", "gender", "license_number", "fax"))
 
 
 def test_sp_rule2_duplicate_requested_field_refused() -> None:
     with pytest.raises(ValidationError):
-        _plan(requested_fields=("npi_type", "provider_name", "gender", "office_hours", "gender"))
+        _plan(requested_fields=("npi_type", "provider_name", "gender", "license_number", "gender"))
 
 
 def test_sp_rule3_unplanned_field_not_requested_refused() -> None:
     with pytest.raises(ValidationError):
         _plan(
             unplanned_fields=(
-                UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS),
-                UnplannedField(field_name="weekend_hours", reason=UnplannedReason.NO_TRUST_ROWS),
+                UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR),
+                UnplannedField(field_name="license_status", reason=UnplannedReason.PENDING_MENTOR),
             )
         )
 
 
 def test_sp_rule3_unplanned_field_twice_refused() -> None:
-    entry = UnplannedField(field_name="office_hours", reason=UnplannedReason.NO_TRUST_ROWS)
+    entry = UnplannedField(field_name="license_number", reason=UnplannedReason.PENDING_MENTOR)
     with pytest.raises(ValidationError):
         _plan(unplanned_fields=(entry, entry))
 
@@ -1233,6 +1320,7 @@ def test_sp_rule9_secret_value_hidden_in_plan_errors() -> None:
                 "case_type": "TARGETED",
                 "gold_version": "g",
                 "trust_matrix_version": "t",
+                "supplement_version": "s",
                 "plan_version": "p",
                 "requested_fields": ["gender"],
                 "tasks": [
@@ -1269,7 +1357,7 @@ def test_sp_task_lookup() -> None:
 
 
 def test_sp_tasks_for_unplanned_field_is_empty() -> None:
-    assert _plan().tasks_for_field("office_hours") == ()
+    assert _plan().tasks_for_field("license_number") == ()
 
 
 def test_sp_discovery_task_and_skip_detail_valid() -> None:
@@ -1290,7 +1378,7 @@ def test_sp_discovery_task_and_skip_detail_valid() -> None:
     )
     plan = _plan(
         case_type=CaseType.COVERAGE,
-        requested_fields=("npi_type", "provider_name", "gender", "office_hours", "website"),
+        requested_fields=("npi_type", "provider_name", "gender", "license_number", "website"),
         tasks=(_task(), discovery),
         skipped_sources=(skip,),
     )
