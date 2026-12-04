@@ -7,7 +7,7 @@ not change anything here unless both owners agree.**
 Specs: `docs/specs/01-contracts-01.md` (Parts 1-3) and
 `docs/specs/01-contracts-02.md` (Parts 4-6), changed by
 `docs/specs/01c-contract-updates.md`. The specs are the source of truth. This
-file is a reading guide. Last updated 2026-12-04 (01c Parts A-B).
+file is a reading guide. Last updated 2026-12-04 (01c Parts A-C).
 
 ## The six files at a glance
 
@@ -167,6 +167,8 @@ Reviewer decisions, field history and rationale are stored under it.
     UNAVAILABLE assertions, never an empty bundle.
   - Each assertion's case_id, npi, source_id and data_group must equal the
     bundle's. A mismatch is refused as "mixed sources".
+  - It pins both rule versions: `trust_matrix_version` (client) and
+    `supplement_version` (our supplement), both non-empty (01c Part C).
 - Vocabulary:
   - `SourceId`: caqh, nppes, provider_website and google_search. Its
     `.trust_matrix_name` gives "CAQH", "NPPES", "Provider Website" and "Google
@@ -295,7 +297,8 @@ To confirm in review:
   - `supplement_field_names.txt`: the 12 `canonical_field_name` values in our
     committed `trust_supplement.csv`
 - Acceptance tests from spec 01c Part A are `test_a01..test_a08` (plus `a05b`, `a06b`);
-  Part B are `test_b01..test_b07` (plus `b06b`).
+  Part B are `test_b01..test_b07` (plus `b06b`); Part C are `test_bc1`, `test_bc2`
+  (named `bc` because `test_c..` is the field catalog).
 - `sample_report.json` is a hand-built report with made-up values:
   - NPI `1000000004`
   - offices `PL-0001` and `addr:22 elm st|springfield ma 01103`

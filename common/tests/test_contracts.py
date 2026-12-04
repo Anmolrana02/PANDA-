@@ -732,6 +732,7 @@ def _bundle(*assertions: EvidenceAssertion, **overrides: Any) -> EvidenceBundle:
         "data_group": DataGroup.IDENTITY,
         "gold_version": "gold-2026-11-01",
         "trust_matrix_version": "trust-v1",
+        "supplement_version": "supplement-v1",
         "correlation_id": "corr-1",
         "created_at": RETRIEVED,
         "assertions": assertions or (_assertion(),),
@@ -842,6 +843,26 @@ def test_e19_bundle_json_round_trip() -> None:
 def test_e20_empty_gold_version_refused() -> None:
     with pytest.raises(ValidationError):
         _bundle(gold_version="")
+
+
+# Acceptance cases C1-C2 (docs/specs/01c-contract-updates.md Part C)
+
+
+def test_bc1_bundle_empty_supplement_version_refused() -> None:
+    with pytest.raises(ValidationError) as caught:
+        _bundle(supplement_version="")
+    errors = caught.value.errors()
+    assert [(e["loc"], e["type"]) for e in errors] == [
+        (("supplement_version",), "string_too_short")
+    ]
+
+
+def test_bc2_bundle_with_both_versions_json_round_trip() -> None:
+    b = _bundle(trust_matrix_version="client-v2", supplement_version="panda-supplement-v0.1")
+    dumped = json.loads(b.model_dump_json())
+    assert dumped["trust_matrix_version"] == "client-v2"
+    assert dumped["supplement_version"] == "panda-supplement-v0.1"
+    assert EvidenceBundle.model_validate_json(b.model_dump_json()) == b
 
 
 # Extra tests for Part 4 rules that no numbered case covers
