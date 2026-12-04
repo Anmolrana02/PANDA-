@@ -1,0 +1,12 @@
+board_certifications
+npi_type
+office_hours
+office_languages
+office_services_ada
+office_services_interpreter
+org_name
+patient_age_restrictions
+provider_languages
+provider_medical_school
+remote_service_type
+weekend_hours

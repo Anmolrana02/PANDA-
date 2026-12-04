@@ -27,8 +27,10 @@ from common.field_catalog import (
     UnknownField,
     all_fields,
     covered_fields,
+    first_build_fields,
     get_field,
     location_fields,
+    pending_fields,
     provider_fields,
 )
 from common.finding_key import PROVIDER_SCOPE, FindingKey
@@ -260,11 +262,33 @@ def test_rule6_tables_are_read_only() -> None:
         AGENT_CASE_MOVES[A.CREATED] = frozenset()  # type: ignore[index]
 
 
-# --- Part 2: field catalog (docs/specs/01-contracts.md) ---
+# --- Part 2: field catalog (docs/specs/01-contracts.md, updated by 01c Part A) ---
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).parent / "fixtures"
 NO_GOLD_COLUMN = {"network_participation", "license_status", "license_number", "expiration_date"}
+PENDING = {
+    "accreditation_status",
+    "network_participation",
+    "license_status",
+    "license_number",
+    "expiration_date",
+}
+FIRST_BUILD = [
+    "npi_type",
+    "provider_name",
+    "provider_suffix",
+    "gender",
+    "degree",
+    "specialty",
+    "role",
+    "practice_address",
+    "practice_locations",
+    "location_name",
+    "phone",
+    "website",
+    "accepting_new_patients",
+]
 
 
 def _lines(path: Path) -> list[str]:
@@ -274,8 +298,16 @@ def _lines(path: Path) -> list[str]:
     ]
 
 
-def _catalog_trust_names() -> set[str]:
-    return {name for spec in all_fields() for name in spec.trust_fields}
+def _trust_names(*coverages: Coverage) -> set[str]:
+    """Trust names of every catalog field whose coverage is one of `coverages`."""
+    return {
+        name for spec in all_fields() if spec.coverage in coverages for name in spec.trust_fields
+    }
+
+
+def _client_trust_names() -> set[str]:
+    """Catalog trust names that are client trust.csv names: CLIENT_RULE fields plus npi_type."""
+    return _trust_names(Coverage.CLIENT_RULE) | set(get_field("npi_type").trust_fields)
 
 
 def test_c01_catalog_has_29_fields() -> None:
@@ -287,9 +319,10 @@ def test_c02_names_and_order_match_audit_fields_txt() -> None:
     assert [spec.name for spec in all_fields()] == expected
 
 
-def test_c03_thirteen_covered_fields() -> None:
-    assert len(covered_fields()) == 13
-    assert all(spec.coverage is Coverage.COVERED for spec in covered_fields())
+def test_c03_covered_fields_have_client_or_team_rules() -> None:
+    assert all(
+        spec.coverage in (Coverage.CLIENT_RULE, Coverage.TEAM_RULE) for spec in covered_fields()
+    )
 
 
 def test_c04_only_practice_locations_uses_set() -> None:
@@ -301,7 +334,7 @@ def test_c05_phone() -> None:
     assert spec.level is FieldLevel.LOCATION
     assert spec.mode is ComparisonMode.BY_LOCATION
     assert spec.gold_columns == ("phone_number",)
-    assert spec.coverage is Coverage.COVERED
+    assert spec.coverage is Coverage.CLIENT_RULE
 
 
 def test_c06_specialty_trust_names_use_trust_spelling() -> None:
@@ -311,8 +344,9 @@ def test_c06_specialty_trust_names_use_trust_spelling() -> None:
     )
 
 
-def test_c07_office_hours_pending_mentor() -> None:
-    spec = get_field("office_hours")
+def test_c07_accreditation_status_pending_mentor() -> None:
+    # office_hours used to be the example here; it now has a TEAM_RULE (see A2).
+    spec = get_field("accreditation_status")
     assert spec.trust_fields == ()
     assert spec.coverage is Coverage.PENDING_MENTOR
 
@@ -332,9 +366,9 @@ def test_c10_every_gold_column_is_real() -> None:
     assert used - real == set()
 
 
-def test_c11_every_trust_name_is_real() -> None:
+def test_c11_every_client_rule_trust_name_is_real() -> None:
     real = set(_lines(FIXTURES / "trust_field_names.txt"))
-    assert _catalog_trust_names() - real == set()
+    assert _trust_names(Coverage.CLIENT_RULE) - real == set()
 
 
 def test_c12_field_spec_is_frozen() -> None:
@@ -353,15 +387,77 @@ def test_c13_provider_and_location_fields_partition_catalog() -> None:
 
 @pytest.mark.parametrize("spec", all_fields(), ids=lambda s: s.name)
 def test_c14_coverage_matches_trust_fields(spec: FieldSpec) -> None:
-    expected = Coverage.COVERED if spec.trust_fields else Coverage.PENDING_MENTOR
-    assert spec.coverage is expected
+    # CLIENT_RULE and TEAM_RULE fields have trust names; PENDING_MENTOR fields have none.
+    assert (spec.coverage is Coverage.PENDING_MENTOR) == (not spec.trust_fields)
 
 
-def test_c15_ignored_plus_catalog_cover_all_trust_names() -> None:
+def test_c15_ignored_plus_catalog_cover_all_client_trust_names() -> None:
     real = set(_lines(FIXTURES / "trust_field_names.txt"))
     assert len(real) == 21
-    assert IGNORED_TRUST_FIELDS.isdisjoint(_catalog_trust_names())
-    assert IGNORED_TRUST_FIELDS | _catalog_trust_names() == real
+    assert IGNORED_TRUST_FIELDS.isdisjoint(_client_trust_names())
+    assert IGNORED_TRUST_FIELDS | _client_trust_names() == real
+
+
+# Acceptance cases A1-A8 (docs/specs/01c-contract-updates.md Part A)
+
+
+def test_a01_count_by_coverage() -> None:
+    counts = {c: sum(1 for s in all_fields() if s.coverage is c) for c in Coverage}
+    assert counts == {Coverage.CLIENT_RULE: 12, Coverage.TEAM_RULE: 12, Coverage.PENDING_MENTOR: 5}
+
+
+def test_a02_office_hours_team_rule() -> None:
+    spec = get_field("office_hours")
+    assert spec.coverage is Coverage.TEAM_RULE
+    assert spec.trust_fields == ("office_hours",)
+
+
+def test_a03_npi_type_team_rule() -> None:
+    assert get_field("npi_type").coverage is Coverage.TEAM_RULE
+
+
+def test_a04_license_number_pending_mentor() -> None:
+    spec = get_field("license_number")
+    assert spec.coverage is Coverage.PENDING_MENTOR
+    assert spec.trust_fields == ()
+    assert spec.gold_columns == ()
+
+
+def test_a05_every_team_rule_trust_name_is_in_supplement() -> None:
+    supplement = set(_lines(FIXTURES / "supplement_field_names.txt"))
+    assert _trust_names(Coverage.TEAM_RULE) - supplement == set()
+
+
+def test_a05b_supplement_fixture_has_12_names_all_used_by_team_rule_fields() -> None:
+    supplement = set(_lines(FIXTURES / "supplement_field_names.txt"))
+    assert len(supplement) == 12
+    assert _trust_names(Coverage.TEAM_RULE) == supplement
+
+
+def test_a06_first_build_fields() -> None:
+    fields = first_build_fields()
+    assert [s.name for s in fields] == FIRST_BUILD
+    team = [s.name for s in fields if s.coverage is Coverage.TEAM_RULE]
+    assert team == ["npi_type"]
+
+
+def test_a06b_first_build_fields_keep_catalog_order() -> None:
+    order = [s.name for s in all_fields()]
+    names = [s.name for s in first_build_fields()]
+    assert names == sorted(names, key=order.index)
+
+
+def test_a07_covered_fields_are_24() -> None:
+    names = [s.name for s in covered_fields()]
+    assert len(names) == 24
+    assert set(names) == {s.name for s in all_fields()} - PENDING
+
+
+def test_a08_pending_fields() -> None:
+    fields = pending_fields()
+    assert {s.name for s in fields} == PENDING
+    assert len(fields) == 5
+    assert all(s.coverage is Coverage.PENDING_MENTOR for s in fields)
 
 
 # Extra rule tests (rules 2, 5, 8, 9)
@@ -386,7 +482,11 @@ def test_rule9_only_four_fields_lack_gold_columns() -> None:
 
 @pytest.mark.parametrize(
     ("trust_fields", "coverage"),
-    [(("phone_number",), Coverage.PENDING_MENTOR), ((), Coverage.COVERED)],
+    [
+        (("phone_number",), Coverage.PENDING_MENTOR),
+        ((), Coverage.CLIENT_RULE),
+        ((), Coverage.TEAM_RULE),
+    ],
 )
 def test_rule8_model_rejects_wrong_coverage(
     trust_fields: tuple[str, ...], coverage: Coverage
@@ -946,11 +1046,20 @@ def test_s03_field_in_task_and_unplanned_refused() -> None:
 
 def test_s04_pending_mentor_field_in_task_refused() -> None:
     task = _task(
-        fields=("npi_type", "provider_name", "gender", "office_hours"),
-        trust_weights={"npi_type": 0.85, "provider_name": 0.3, "gender": 0.3, "office_hours": 0.5},
+        fields=("npi_type", "provider_name", "gender", "license_number"),
+        trust_weights={
+            "npi_type": 0.85,
+            "provider_name": 0.3,
+            "gender": 0.3,
+            "license_number": 0.5,
+        },
     )
     with pytest.raises(ValidationError, match="no trust rows"):
-        _plan(tasks=(task,), unplanned_fields=())
+        _plan(
+            requested_fields=("npi_type", "provider_name", "gender", "license_number"),
+            tasks=(task,),
+            unplanned_fields=(),
+        )
 
 
 def test_s05_task_field_not_requested_refused() -> None:

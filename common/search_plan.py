@@ -181,7 +181,7 @@ class SearchPlan(_Frozen):
             for name in task.fields:
                 if name not in requested:
                     raise ValueError(f"{task.task_id}: field {name!r} is not in requested_fields")
-                if get_field(name).coverage is not Coverage.COVERED:
+                if get_field(name).coverage not in (Coverage.CLIENT_RULE, Coverage.TEAM_RULE):
                     raise ValueError(f"{task.task_id}: field {name!r} has no trust rows")
             pair = (task.source_id, task.data_group)
             if pair in seen:
