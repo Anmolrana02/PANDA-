@@ -1,0 +1,5 @@
+"matrix_version,canonical_field_name,source_system,rule_notes,is_active"
+"client-test-v1,degree,NPPES,Made-up client rule,true"
+"client-test-v1,gender,CAQH,Made-up client rule,true"
+"client-test-v1,npi_type,NPPES,Made-up client rule,false"
+"client-test-v1,npi_type,CAQH,Made-up client rule,false"

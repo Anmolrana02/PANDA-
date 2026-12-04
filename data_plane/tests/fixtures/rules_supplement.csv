@@ -1,0 +1,6 @@
+matrix_version,canonical_field_name,source_system,rule_notes,is_active
+panda-test-v1,degree,NPPES,"PANDA team rule, NOT client-approved (made up)",true
+panda-test-v1,gender,Provider Website,"PANDA team rule, NOT client-approved (made up)",true
+panda-test-v1,npi_type,NPPES,"PANDA team rule, NOT client-approved (made up)",true
+panda-test-v1,office_hours,CAQH,"PANDA team rule, NOT client-approved (made up)",true
+panda-test-v1,office_hours,Google Searches,"PANDA team rule, NOT client-approved (made up)",false
