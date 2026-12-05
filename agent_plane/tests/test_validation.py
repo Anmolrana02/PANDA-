@@ -312,7 +312,7 @@ def _mini_case() -> tuple[GoldRecord, CaseState]:
         status=AgentCaseState.RETRIEVING,
     )
     plan = build_search_plan(
-        state, load_active_rules(TRUST, SUPPLEMENT_PATH), frozenset({CAQH, NPPES})
+        state, load_active_rules(TRUST, SUPPLEMENT_PATH), frozenset({CAQH, NPPES}), gold
     )
     adapters: dict[SourceId, SourceAdapter] = {
         CAQH: CaqhAdapter(CAQH_MINI),
@@ -628,7 +628,7 @@ def test_d13_every_real_provider_gives_a_valid_report() -> None:
             supplement_version=versions["supplement_version"],
             status=AgentCaseState.RETRIEVING,
         )
-        plan = build_search_plan(state, rules, frozenset({CAQH, NPPES}))
+        plan = build_search_plan(state, rules, frozenset({CAQH, NPPES}), gold)
         bundles = []
         for task in plan.tasks:
             request = EvidenceRequest(
