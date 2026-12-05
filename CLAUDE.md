@@ -182,7 +182,7 @@ Run tests, ruff and mypy before saying a task is finished.
 ## Current phase
 
 Portal (docs/specs/09-portal-solo.md over P1 and P2): Anmol builds it alone in 11 steps;
-step 1 (P1 Part A) is done in code.
+steps 1-2 (P1 Part A, P2 Part A) are done in code.
 Phase 8 - evaluation (docs/specs/08-eval.md). Parts A-D are done in code; the numbers are published once providers are hand-checked.
 Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Parts A-B are
 done in code; Part C (dispatcher) too, Part D for the agent only (api and web

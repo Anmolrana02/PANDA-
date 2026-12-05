@@ -34,6 +34,23 @@ jobs:
         env:
           PANDA_TEST_POSTGRES_URL: postgresql://panda:panda@localhost:5432/panda_checkpoints
 
+  # Spec P2 A6 / 09 P2-5: the review screen lints, type-checks, passes its tests and builds.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portal_plane/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portal_plane/web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
   # Spec 07-infra D8: the agent image builds, starts and holds no data or secrets.
   image:
     runs-on: ubuntu-latest
