@@ -1,7 +1,7 @@
 """The state object passed from node to node. Each node only adds to it (spec 02a).
 
 `CaseState` is a frozen Pydantic model. LangGraph rebuilds it before every node,
-so the consistency rules (7a-7f) run between nodes. What the last node returns
+so the consistency rules (7a-7h) run between nodes. What the last node returns
 is a plain dict that LangGraph does not check: whoever reads the final result
 turns it back into a model with `CaseState.model_validate` (rule 9).
 """
@@ -28,13 +28,17 @@ from common.evidence import EvidenceBundle, NonEmptyStr, Npi
 from common.field_catalog import all_fields, get_field
 from common.search_plan import CaseType, SearchPlan
 from common.states import AgentCaseState, require_transition
-from common.validation_report import ValidationReport
+from common.validation_report import ReasonCode, ValidationReport
 
 __all__ = [
     "CHECKPOINT_ALLOWED_TYPES",
+    "CaseScore",
     "CaseState",
     "NodeError",
     "NodeName",
+    "ScoreBand",
+    "StagedAction",
+    "StagedActionKind",
     "move_to",
 ]
 
@@ -45,6 +49,16 @@ _ROUTE_STATUSES = frozenset(
     {AgentCaseState.ROUTING, AgentCaseState.CLOSED, AgentCaseState.HITL_PENDING}
 )
 _FINISHED_STATUSES = frozenset({AgentCaseState.CLOSED, AgentCaseState.HITL_PENDING})
+_SCORED_STATUSES = frozenset(
+    {
+        AgentCaseState.SCORING,
+        AgentCaseState.ROUTING,
+        AgentCaseState.CLOSED,
+        AgentCaseState.HITL_PENDING,
+        AgentCaseState.CANCELLED,
+    }
+)
+Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
 
 
 class _Frozen(BaseModel):
@@ -88,6 +102,47 @@ class NodeError(_Frozen):
         return value.astimezone(UTC)
 
 
+class ScoreBand(StrEnum):
+    """The case's confidence band (spec 05 D7)."""
+
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
+
+class CaseScore(_Frozen):
+    """The case's score, coverage and band, set by SCORE (spec 05 Part A)."""
+
+    score: Fraction | None
+    coverage: Fraction
+    band: ScoreBand | None
+
+    @model_validator(mode="after")
+    def _band_needs_score(self) -> Self:
+        if (self.score is None) != (self.band is None):
+            raise ValueError("band must be set exactly when score is set")
+        return self
+
+
+class StagedActionKind(StrEnum):
+    """What a reviewer is asked to do with one finding (spec 05 D9)."""
+
+    REVIEW = "REVIEW"
+    VERIFY = "VERIFY"
+    OUTREACH = "OUTREACH"
+    ESCALATE = "ESCALATE"
+
+
+class StagedAction(_Frozen):
+    """One follow-up task for a finding, staged by OUTREACH."""
+
+    finding_key: NonEmptyStr
+    field: NonEmptyStr
+    location_key: NonEmptyStr
+    kind: StagedActionKind
+    reason: ReasonCode
+
+
 def _all_field_names() -> tuple[str, ...]:
     return tuple(spec.name for spec in all_fields())
 
@@ -109,6 +164,9 @@ class CaseState(_Frozen):
     report: ValidationReport | None = None
     route: NonEmptyStr | None = None
     report_saved: bool = False
+    case_score: CaseScore | None = None
+    # Replaced by OUTREACH, never added to: no merge function.
+    staged_actions: tuple[StagedAction, ...] = ()
     errors: Annotated[tuple[NodeError, ...], operator.add] = ()
 
     @field_validator("requested_fields")
@@ -189,6 +247,16 @@ def _rule_7f_route_timing(state: CaseState) -> None:
         raise _broken("7f", f"route is set but status is {state.status}")
 
 
+def _rule_7g_score_timing(state: CaseState) -> None:
+    if state.case_score is not None and state.status not in _SCORED_STATUSES:
+        raise _broken("7g", f"case_score is set but status is {state.status}")
+
+
+def _rule_7h_staged_only_when_finished(state: CaseState) -> None:
+    if state.staged_actions and state.status not in _FINISHED_STATUSES:
+        raise _broken("7h", f"staged_actions are set but status is {state.status}")
+
+
 _RULES: tuple[Callable[[CaseState], None], ...] = (
     _rule_7a_plan,
     _rule_7b_bundles,
@@ -196,6 +264,8 @@ _RULES: tuple[Callable[[CaseState], None], ...] = (
     _rule_7d_saved_needs_report,
     _rule_7e_finished_needs_saved_report,
     _rule_7f_route_timing,
+    _rule_7g_score_timing,
+    _rule_7h_staged_only_when_finished,
 )
 
 

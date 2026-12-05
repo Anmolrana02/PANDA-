@@ -15,9 +15,13 @@ from pydantic import ValidationError
 
 from agent_plane.graph.state import (
     CHECKPOINT_ALLOWED_TYPES,
+    CaseScore,
     CaseState,
     NodeError,
     NodeName,
+    ScoreBand,
+    StagedAction,
+    StagedActionKind,
     move_to,
 )
 from common.evidence import (
@@ -38,7 +42,7 @@ from common.search_plan import (
     UnplannedReason,
 )
 from common.states import AgentCaseState, InvalidTransition
-from common.validation_report import ValidationReport
+from common.validation_report import ReasonCode, ValidationReport
 
 SAMPLE_REPORT = Path(__file__).parents[2] / "common" / "tests" / "fixtures" / "sample_report.json"
 RETRIEVED = datetime(2026, 11, 9, 22, 35, 7, tzinfo=UTC)
@@ -476,3 +480,98 @@ def test_30_without_the_allow_list_our_classes_are_lost(monkeypatch: pytest.Monk
     loaded = serde.loads_typed(serde.dumps_typed(state))
 
     assert not isinstance(loaded, CaseState)
+
+
+# --- spec 05 Part A: case score, staged actions, rules 7g and 7h ---
+
+
+def _score(**overrides: Any) -> CaseScore:
+    data: dict[str, Any] = {"score": 0.72, "coverage": 0.6, "band": ScoreBand.MEDIUM}
+    data.update(overrides)
+    return CaseScore(**data)
+
+
+def _staged(**overrides: Any) -> StagedAction:
+    data: dict[str, Any] = {
+        "finding_key": "phone|HPHC|PL-0001",
+        "field": "phone",
+        "location_key": "PL-0001",
+        "kind": StagedActionKind.REVIEW,
+        "reason": ReasonCode.VALUE_MISMATCH,
+    }
+    data.update(overrides)
+    return StagedAction(**data)
+
+
+def test_05a_case_score_before_scoring_is_refused() -> None:
+    with pytest.raises(ValidationError, match="state rule 7g"):
+        _state(status=AgentCaseState.VALIDATING, case_score=_score())
+
+
+@pytest.mark.parametrize(
+    "status", [AgentCaseState.SCORING, AgentCaseState.ROUTING, AgentCaseState.CANCELLED]
+)
+def test_05a_case_score_from_scoring_on_is_allowed(status: AgentCaseState) -> None:
+    assert _state(status=status, case_score=_score()).case_score == _score()
+
+
+def test_05a_staged_actions_before_the_end_are_refused() -> None:
+    with pytest.raises(ValidationError, match="state rule 7h"):
+        _state(status=AgentCaseState.ROUTING, route="needs_review", staged_actions=(_staged(),))
+
+
+def test_05a_staged_actions_on_a_finished_case_are_allowed() -> None:
+    state = _full_state().model_copy(update={"staged_actions": (_staged(),)})
+
+    assert CaseState.model_validate(state.model_dump()).staged_actions == (_staged(),)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"score": None, "band": ScoreBand.HIGH},
+        {"score": 0.9, "band": None},
+        {"score": 1.5, "band": ScoreBand.HIGH},
+        {"coverage": -0.1},
+        {"coverage": 1.01},
+    ],
+)
+def test_05a_case_score_checks_its_numbers(overrides: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        _score(**overrides)
+
+
+def test_05a_case_score_without_a_score_has_no_band() -> None:
+    assert _score(score=None, band=None).band is None
+
+
+def test_05a_staged_action_refuses_unknown_kind_and_extra_keys() -> None:
+    with pytest.raises(ValidationError):
+        _staged(kind="CALL")
+    with pytest.raises(ValidationError):
+        _staged(extra="x")
+
+
+def test_05a_allow_list_has_the_new_classes() -> None:
+    names = {
+        name for module, name in CHECKPOINT_ALLOWED_TYPES if module == "agent_plane.graph.state"
+    }
+    assert {"CaseScore", "ScoreBand", "StagedAction", "StagedActionKind"} <= names
+
+
+def test_05a_checkpoint_round_trip_keeps_score_and_actions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LANGGRAPH_STRICT_MSGPACK", "true")
+    serde = JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_ALLOWED_TYPES)
+    state = _full_state().model_copy(
+        update={"case_score": _score(), "staged_actions": (_staged(),)}
+    )
+
+    loaded = serde.loads_typed(serde.dumps_typed(state))
+
+    assert loaded == state
+    assert type(loaded.case_score) is CaseScore
+    assert type(loaded.case_score.band) is ScoreBand
+    assert type(loaded.staged_actions[0]) is StagedAction
+    assert type(loaded.staged_actions[0].kind) is StagedActionKind

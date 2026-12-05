@@ -20,6 +20,7 @@ from psycopg_pool import AsyncConnectionPool
 from common.aio import run_async
 from common.validation_report import ValidationReport
 from data_plane.stores.report_store import (
+    CaseOutcome,
     ReportConflictError,
     ReportStore,
     ReportStoreConfigError,
@@ -234,3 +235,136 @@ def test_b12_pool_is_closed_when_the_body_raises() -> None:
     with pytest.raises(Sentinel):
         run_async(body())
     assert holder[0].closed is True
+
+
+# --- spec 05 Part A: outcome and staged actions ---
+
+OUTCOME = CaseOutcome(route="needs_review", case_score=0.72, coverage=0.6)
+ACTIONS = (
+    {
+        "finding_key": "phone|HPHC|PL-0001",
+        "field": "phone",
+        "location_key": "PL-0001",
+        "kind": "REVIEW",
+        "reason": "VALUE_MISMATCH",
+    },
+)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"route": ""}, {"case_score": 1.2}, {"coverage": -0.5}, {"extra": "x"}],
+)
+def test_05a_case_outcome_checks_its_values(overrides: dict[str, Any]) -> None:
+    data: dict[str, Any] = {**OUTCOME.model_dump(), **overrides}
+    with pytest.raises(ValueError):
+        CaseOutcome(**data)
+
+
+def test_05a_case_outcome_may_have_no_score() -> None:
+    assert CaseOutcome(route="escalate", case_score=None, coverage=0.0).case_score is None
+
+
+async def _save_with(report: ValidationReport, outcome: CaseOutcome | None) -> SaveResult:
+    async with open_report_store(_settings()) as store:
+        return await store.save(report, outcome)
+
+
+async def _outcome(case_id: str) -> CaseOutcome | None:
+    async with open_report_store(_settings()) as store:
+        return await store.get_outcome(case_id)
+
+
+async def _stage(case_id: str, actions: Any) -> None:
+    async with open_report_store(_settings()) as store:
+        await store.save_staged_actions(case_id, actions)
+
+
+async def _staged(case_id: str) -> tuple[dict[str, Any], ...]:
+    async with open_report_store(_settings()) as store:
+        return await store.get_staged_actions(case_id)
+
+
+@needs_postgres
+def test_05a_report_and_outcome_are_saved_together() -> None:
+    _ensure_table()
+    report = _report(_new_case_id())
+
+    assert run_async(_save_with(report, OUTCOME)) is SaveResult.SAVED
+    assert run_async(_save_with(report, OUTCOME)) is SaveResult.ALREADY_SAVED
+
+    assert run_async(_outcome(report.case_id)) == OUTCOME
+    assert run_async(_get(report.case_id)) == report
+    assert _count(report.case_id) == 1
+
+
+@needs_postgres
+def test_05a_a_different_outcome_is_refused_and_nothing_changes() -> None:
+    _ensure_table()
+    report = _report(_new_case_id())
+    run_async(_save_with(report, OUTCOME))
+    other = OUTCOME.model_copy(update={"route": "escalate"})
+
+    with pytest.raises(ReportConflictError):
+        run_async(_save_with(report, other))
+
+    assert run_async(_outcome(report.case_id)) == OUTCOME
+
+
+@needs_postgres
+def test_05a_staged_actions_are_replaced_not_added() -> None:
+    _ensure_table()
+    report = _report(_new_case_id())
+    run_async(_save_with(report, OUTCOME))
+
+    run_async(_stage(report.case_id, ACTIONS * 2))
+    run_async(_stage(report.case_id, ACTIONS))
+
+    assert run_async(_staged(report.case_id)) == ACTIONS
+    assert run_async(_get(report.case_id)) == report
+
+
+@needs_postgres
+def test_05a_staged_actions_need_a_saved_report() -> None:
+    _ensure_table()
+    case_id = _new_case_id()
+
+    with pytest.raises(LookupError):
+        run_async(_stage(case_id, ACTIONS))
+
+    assert _count(case_id) == 0
+
+
+@needs_postgres
+def test_05a_table_file_can_run_twice() -> None:
+    _ensure_table()
+    _ensure_table()
+    rows = run_async(
+        _execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'validation_reports'"
+        )
+    )
+    assert {"route", "case_score", "coverage", "staged_actions"} <= {
+        row["column_name"] for row in rows
+    }
+
+
+@needs_postgres
+def test_05a_old_row_without_outcome_is_still_readable() -> None:
+    _ensure_table()
+    report = _report(_new_case_id())
+    run_async(_save(report))  # saved the old way: no outcome
+
+    assert run_async(_get(report.case_id)) == report
+    assert run_async(_outcome(report.case_id)) is None
+    assert run_async(_staged(report.case_id)) == ()
+
+
+@needs_postgres
+def test_05a_unknown_case_has_no_outcome_and_no_actions() -> None:
+    _ensure_table()
+    case_id = _new_case_id()
+
+    assert run_async(_outcome(case_id)) is None
+    assert run_async(_staged(case_id)) == ()
