@@ -108,9 +108,15 @@ def code_version(pyproject_path: Path = _REPO_PYPROJECT) -> str:
 
 
 def case_run_config(
-    state: CaseState, representation: str, tracer: LangChainTracer | None
+    state: CaseState,
+    representation: str,
+    tracer: LangChainTracer | None,
+    policy_version: str | None = None,
 ) -> dict[str, Any]:
-    """Run name, tags, metadata and callbacks for one case. run_case adds the thread id."""
+    """Run name, tags, metadata and callbacks for one case. run_case adds the thread id.
+
+    `policy_version` (spec 05 D-6) is added to the metadata only when given.
+    """
     config: dict[str, Any] = {
         "run_name": f"case-{state.case_id}",
         "tags": list(TRACE_TAGS),
@@ -125,6 +131,8 @@ def case_run_config(
             "representation": representation,
         },
     }
+    if policy_version is not None:
+        config["metadata"]["policy_version"] = policy_version
     if tracer is not None:
         config["callbacks"] = [tracer]
     return config

@@ -7,7 +7,7 @@ situation is exact (plan default 10). Names and values are made up.
 
 import json
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -69,7 +69,7 @@ from data_plane.stores.directory_store import (
     GoldRecord,
     get_gold_record,
 )
-from data_plane.stores.report_store import SaveResult
+from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLD_MINI = Path(__file__).parents[2] / "data_plane" / "tests" / "fixtures" / "gold_mini"
@@ -568,10 +568,16 @@ def test_d11_discrepancy_beats_cannot_be_verified() -> None:
 class _Store:
     def __init__(self) -> None:
         self.reports: dict[str, ValidationReport] = {}
+        self.staged: dict[str, tuple[dict[str, Any], ...]] = {}
 
-    async def save(self, report: ValidationReport) -> SaveResult:
+    async def save(
+        self, report: ValidationReport, outcome: CaseOutcome | None = None
+    ) -> SaveResult:
         self.reports[report.report_id] = report
         return SaveResult.SAVED
+
+    async def save_staged_actions(self, case_id: str, actions: Sequence[Mapping[str, Any]]) -> None:
+        self.staged[case_id] = tuple(dict(a) for a in actions)
 
 
 def test_d12_run_case_saves_real_findings() -> None:

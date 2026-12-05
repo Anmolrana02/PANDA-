@@ -15,7 +15,7 @@ docker compose up -d        # local Postgres 16 (portal + checkpoints)
 uv run pytest               # all tests
 ```
 
-### Run one case (walking skeleton, spec 02d-2)
+### Run one case (specs 02d-2 to 05)
 
 ```
 docker compose exec -T postgres psql -U panda -d panda < data_plane/stores/sql/validation_reports.sql
@@ -28,8 +28,28 @@ uv run python -m agent_plane.graph.run_case_graph --npi <NPI> [--case-id <id>] [
 The same `--case-id` again continues a crashed case, or returns a finished
 one as saved. The case asks CAQH (the local `caqh_.csv`) and the
 public NPPES registry for evidence (spec 03-evidence); a source that fails comes
-back as UNAVAILABLE evidence and the case goes on. The report itself is still
-the skeleton's until Phase 4. The output shows only the last four digits of the NPI.
+back as UNAVAILABLE evidence and the case goes on. Gold is compared with the
+evidence (spec 04), every finding with a winning source is scored, and the case
+gets a route (spec 05). The output shows the status, route, case score and
+coverage, and only the last four digits of the NPI. Re-run the table file above
+after pulling spec 05: it adds the route, score, coverage and staged-action
+columns.
+
+Routes (spec 05 D8, first match wins):
+
+| Route | When | Final status |
+|---|---|---|
+| `fatal` | a FATAL_FLAW finding (npi_type disagrees) | HITL_PENDING |
+| `expert` | a finding whose action is EXPERT | HITL_PENDING |
+| `provider_outreach` | a finding that needs the provider asked | HITL_PENDING |
+| `auto_confirm` | band high (>= 0.80), coverage >= 0.80, no discrepancy | CLOSED |
+| `needs_review` | band high or medium (>= 0.65) | HITL_PENDING |
+| `escalate` | low band, or nothing could be scored | HITL_PENDING |
+
+CLOSED means the case needs nobody. HITL_PENDING means a reviewer must look:
+the row's `staged_actions` lists one task per finding that isn't CONFIRMED
+(ESCALATE, OUTREACH, REVIEW or VERIFY). PANDA never changes the directory.
+With CAQH and NPPES only, most real cases land in `needs_review` (spec 05 D8).
 
 ### Tracing (LangSmith, decision 003 and spec 02e)
 

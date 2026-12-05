@@ -181,8 +181,8 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 5 - scoring, routing, ledger (docs/specs/05-scoring.md, one PR per part).
-Parts A-C done; next task: Part D (the four real steps and wiring).
-Phase 4 (docs/specs/04-validation.md, Parts A-D) is done in code. Phase 2 closes
+Phase 6 - web evidence, locations, team-rule fields. Next task: write docs/specs/06-web.md.
+Phase 5 (docs/specs/05-scoring.md, Parts A-D) is done in code: all seven graph
+steps are real. Phase 4 (docs/specs/04-validation.md) is done in code. Phase 2 closes
 when the teammate reads a report from their API.
 (Update this line when the phase changes.)

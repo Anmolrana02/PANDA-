@@ -2,7 +2,7 @@
 
 import os
 import shutil
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -36,7 +36,12 @@ from data_plane.stores.directory_store import (
     get_gold_record,
     gold_fingerprint,
 )
-from data_plane.stores.report_store import ReportStoreSettings, SaveResult, open_report_store
+from data_plane.stores.report_store import (
+    CaseOutcome,
+    ReportStoreSettings,
+    SaveResult,
+    open_report_store,
+)
 
 FIXTURES = Path(__file__).parents[2] / "data_plane" / "tests" / "fixtures"
 GOLD_MINI = FIXTURES / "gold_mini"
@@ -68,8 +73,11 @@ class FakeStore:
         self.fail_next = fail_next
         self.saves = 0
         self.reports: dict[str, ValidationReport] = {}
+        self.staged: dict[str, tuple[dict[str, Any], ...]] = {}
 
-    async def save(self, report: ValidationReport) -> SaveResult:
+    async def save(
+        self, report: ValidationReport, outcome: CaseOutcome | None = None
+    ) -> SaveResult:
         self.saves += 1
         if self.fail_next:
             self.fail_next = False
@@ -78,6 +86,9 @@ class FakeStore:
             return SaveResult.ALREADY_SAVED
         self.reports[report.report_id] = report
         return SaveResult.SAVED
+
+    async def save_staged_actions(self, case_id: str, actions: Sequence[Mapping[str, Any]]) -> None:
+        self.staged[case_id] = tuple(dict(a) for a in actions)
 
 
 def _saver() -> InMemorySaver:
@@ -145,7 +156,7 @@ def test_c2_a_new_case_runs_to_the_end() -> None:
     final = _run(_request(), _saver(), FakeStore())
 
     assert final.status is AgentCaseState.HITL_PENDING
-    assert final.route == "needs_review"
+    assert final.route == "escalate"  # spec 05 D8: nothing scored (fake NO_VALUE)
     assert final.report_saved is True
     assert final.report is not None
     assert len(final.report.validations) == 29

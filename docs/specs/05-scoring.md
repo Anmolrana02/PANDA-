@@ -407,4 +407,25 @@ D-6. The command's summary line adds case score, coverage and route.
   4. the `escalate` route stages like every non-auto route; only
      `auto_confirm` stages nothing;
   5. the old header lines are gone from both files.
-- [ ] Part D
+- [x] Part D (2026-12-05, branch `feat/05d-steps`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-steps-wiring.md`):
+  1. D2/D3 use a made-up rules pair (`agent_plane/tests/fixtures/rules_scoring/`:
+     degree from CAQH + NPPES, npi_type tier_3_fatal from NPPES + CAQH) and a
+     copy of gold_mini with npi_type INDIVIDUAL (its made-up '1' is
+     NOT_COMPARABLE); the test adapters echo Gold's values dated today;
+  2. D6 calls the SCORE step directly (run_case refuses earlier with
+     PinnedVersionChanged);
+  3. D4: the fake store fails once in `save_staged_actions`;
+  4. `make_route_step` lives in router.py; the store contract is the
+     `CaseStore` Protocol in ledger_writer.py; `check_rule_versions` in the
+     planner is public so SCORE uses the same check;
+  5. `policy_version` is added to the trace metadata only when given
+     (run_case always gives it);
+  6. existing tests changed with Anmol's approval (spec D-5 changed the rule):
+     5 fake stores gained `outcome` + `save_staged_actions`; test_c2 expects
+     `escalate` (fake NO_VALUE evidence, nothing scored).
+  D8 (20 real providers, real CAQH, NPPES faked unavailable): 10 needs_review,
+  8 provider_outreach, 2 escalate; average case score 0.7008; none auto-confirm.
+  Real trial (CAQH + live NPPES, NPI ...5699): HITL_PENDING, needs_review,
+  score 0.7009, coverage 0.6531; 39 staged actions (14 REVIEW, 25 VERIFY)
+  saved in `validation_reports`.

@@ -6,13 +6,15 @@ and the policy file's coverage line. No I/O, no LLM.
 
 from collections.abc import Iterator
 from enum import StrEnum
+from typing import Any
 
+from agent_plane.graph.langgraph_flow import Step
 from agent_plane.graph.scoring.acl_engine import ConfidencePolicy
-from agent_plane.graph.state import CaseScore, ScoreBand
+from agent_plane.graph.state import CaseScore, CaseState, ScoreBand, move_to
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport, ValidationRow, ValidationStatus
 
-__all__ = ["Route", "choose_route", "terminal_status"]
+__all__ = ["Route", "choose_route", "make_route_step", "terminal_status"]
 
 
 class Route(StrEnum):
@@ -59,3 +61,15 @@ def choose_route(
 def terminal_status(route: Route) -> AgentCaseState:
     """C3: only an auto-confirmed case closes; every other route waits for a person."""
     return AgentCaseState.CLOSED if route is Route.AUTO_CONFIRM else AgentCaseState.HITL_PENDING
+
+
+def make_route_step(policy: ConfidencePolicy) -> Step:
+    """The ROUTE step (spec 05 D-2): choose the route from the scored report."""
+
+    async def route(state: CaseState) -> dict[str, Any]:
+        if state.report is None or state.case_score is None:
+            raise ValueError("ROUTE needs a scored report")
+        chosen = choose_route(state.report, state.case_score, policy)
+        return {"status": move_to(state, AgentCaseState.ROUTING), "route": chosen.value}
+
+    return route
