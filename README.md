@@ -75,6 +75,34 @@ uv run --env-file .env python -m agent_plane.graph.run_case_graph --npi <NPI>
   `PANDA_WEB_CACHE_DAYS` days (default 7; 0 = always fetch). A cache hit costs
   no Firecrawl credits. The cache holds real page text: it is gitignored.
 
+### Knowledge graph (spec 06 Part E)
+
+Saved reports are loaded into a local Neo4j after cases have run; the agent
+graph never writes to it. Only keys, statuses and field names are copied (NPIs,
+office ids and cleaned addresses), never values, names or phones.
+
+Set in `.env`: `NEO4J_URI=bolt://localhost:7687`, `NEO4J_USER=neo4j` (the
+container creates only this user), `NEO4J_PASSWORD` (8 characters or more).
+Set the password before the first start: the volume keeps it. Without one the
+container uses `panda-local-only`.
+
+```
+docker compose up -d neo4j      # browser: http://localhost:7474
+uv run --env-file .env python -m data_plane.kg.loader --all       # or --case <id>
+uv run --env-file .env python -m data_plane.kg.queries shared-addresses
+uv run --env-file .env python -m data_plane.kg.queries reported-only
+uv run --env-file .env python -m data_plane.kg.queries disagreements
+```
+
+- `shared-addresses`: addresses with 5 or more providers.
+- `reported-only`: offices Gold doesn't have, and which sources reported them.
+- `disagreements`: providers whose sources don't report the same offices.
+
+Loading a case again changes nothing. Queries use each provider's newest case.
+A remote `NEO4J_URI` (such as Neo4j Aura) would send NPIs and office addresses
+to that service. Real-database test:
+`NEO4J_TEST_URI=bolt://localhost:7687 uv run --env-file .env pytest -m neo4j`.
+
 ### Tracing (LangSmith, decision 003 and spec 02e)
 
 - Off unless `LANGSMITH_TRACING=true`. Then `LANGSMITH_API_KEY` is required

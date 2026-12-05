@@ -59,7 +59,7 @@ panda/
 ├── .gitignore                          # .env, seed CSVs, CLAUDE.local.md, local settings
 ├── .gitattributes                      # forces one line-ending style (Windows + Mac)
 ├── .env.example                        # names of the secrets, no real values
-├── docker-compose.yml                  # local Postgres (portal + checkpoints); Neo4j, Service Bus later
+├── docker-compose.yml                  # local Postgres (portal + checkpoints) and Neo4j; Service Bus later
 ├── pyproject.toml                      # Python dependencies and tool settings
 │
 ├── .claude/                            # Claude Code configuration ONLY

@@ -368,3 +368,19 @@ def test_05a_unknown_case_has_no_outcome_and_no_actions() -> None:
 
     assert run_async(_outcome(case_id)) is None
     assert run_async(_staged(case_id)) == ()
+
+
+@needs_postgres
+def test_06e_case_ids_are_listed_oldest_first() -> None:
+    _ensure_table()
+    newer, older = _new_case_id(), _new_case_id()
+    run_async(_save(_report(newer, validated_at="2026-11-21T10:00:00Z")))
+    run_async(_save(_report(older, validated_at="2026-11-19T10:00:00Z")))
+
+    async def read() -> list[str]:
+        async with open_report_store(_settings()) as store:
+            return await store.list_case_ids()
+
+    ids = run_async(read())
+
+    assert ids.index(older) < ids.index(newer)
