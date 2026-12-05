@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  batchStateLabel,
   confidenceLabel,
+  dateTimeLabel,
   decisionLabel,
   fieldLabel,
   outcomeLabel,
@@ -94,5 +96,24 @@ describe("09 P2-2 route and staged kind labels", () => {
 
   it("an unknown value is shown as it is, never hidden", () => {
     expect(routeLabel("something_new")).toBe("something_new");
+  });
+});
+
+describe("P2 Part B: batch states and times", () => {
+  it.each([
+    ["OPEN", "Open"],
+    ["ASSIGNED", "Assigned"],
+    ["IN_PROGRESS", "In progress"],
+    ["REVIEWER_DECIDED", "Reviewer decided"],
+    ["EXPERT_REVIEW", "Expert review"],
+    ["CLOSED", "Closed"],
+  ] as const)("batch state %s", (value, text) => {
+    expect(batchStateLabel(value)).toBe(text);
+  });
+
+  it("dateTimeLabel gives a readable date with the year", () => {
+    const text = dateTimeLabel("2026-12-05T10:30:00Z");
+    expect(text).toMatch(/2026/);
+    expect(dateTimeLabel("not a date")).toBe("not a date");
   });
 });

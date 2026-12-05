@@ -2,6 +2,7 @@
 // A value the screen doesn't know yet is shown as it is, never hidden.
 
 import type {
+  BatchState,
   Decision,
   ReviewState,
   Route,
@@ -56,6 +57,15 @@ export const STAGED_KIND_LABELS: Labels<StagedKind> = {
   ESCALATE: "Escalate",
 };
 
+export const BATCH_STATE_LABELS: Labels<BatchState> = {
+  OPEN: "Open",
+  ASSIGNED: "Assigned",
+  IN_PROGRESS: "In progress",
+  REVIEWER_DECIDED: "Reviewer decided",
+  EXPERT_REVIEW: "Expert review",
+  CLOSED: "Closed",
+};
+
 function lookup(
   labels: Readonly<Record<string, string>>,
   value: string,
@@ -75,6 +85,18 @@ export const routeLabel = (value: string): string =>
   lookup(ROUTE_LABELS, value);
 export const stagedKindLabel = (value: string): string =>
   lookup(STAGED_KIND_LABELS, value);
+export const batchStateLabel = (value: string): string =>
+  lookup(BATCH_STATE_LABELS, value);
+
+/** An ISO time in the reader's local date and time; text that isn't a time stays as it is. */
+export function dateTimeLabel(iso: string): string {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return iso;
+  return when.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 
 /** `accepting_new_patients` -> "Accepting new patients". */
 export function fieldLabel(field: string): string {

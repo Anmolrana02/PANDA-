@@ -1,9 +1,10 @@
-// Home page placeholder; spec P2 Part B builds the audit list here.
+// Home (spec P2 B1): the audit list.
+import { AuditList } from "@/components/audits/AuditList";
+
 export default function Home() {
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">PANDA review</h1>
-      <p className="mt-2 text-gray-600">Provider directory audits.</p>
+    <main className="mx-auto w-full max-w-4xl p-8">
+      <AuditList />
     </main>
   );
 }

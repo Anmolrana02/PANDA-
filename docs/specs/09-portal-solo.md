@@ -243,3 +243,11 @@ and Azure, which are now steps #10-#11.
   - Answer shapes live in `portal_plane/api/schemas.py`; `lib/api.ts` already matches Part B's.
   - Hand check: the case opener has no setting for the supplement path, so a made-up-data run
     needs a small script that swaps in `rules_supplement.csv` (as its tests do).
+- Step 4 (P2 Part B) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-audit-screens.md`).
+  Notes for later steps:
+  - Screens are client components with an optional `api` prop; tests pass
+    `test-utils/fakeApi.ts`, which fails loudly on any call it wasn't given.
+  - A component that calls `useParams` on a dynamic route must sit inside `<Suspense>` (Cache
+    Components); `/review/[batchId]` in step 7 needs the same.
+  - `errorMessage()` in `lib/api.ts` turns any 503 into "The service is not reachable, try again".
+  - Home batch chips are plain text; step 7 makes them links to `/review/[batchId]` (P2 B1).

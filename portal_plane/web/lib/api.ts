@@ -262,6 +262,14 @@ export class ApiError extends Error {
 
 const UNAVAILABLE_MESSAGE = "The service is not reachable, try again";
 
+/** The words to show for a failed call: a 503 always reads as "not reachable" (P2 C6). */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return error.status === 503 ? UNAVAILABLE_MESSAGE : error.message;
+  }
+  return UNAVAILABLE_MESSAGE;
+}
+
 function unavailable(): ApiError {
   return new ApiError(503, "API_UNAVAILABLE", UNAVAILABLE_MESSAGE, {
     code: "API_UNAVAILABLE",

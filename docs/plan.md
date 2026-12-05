@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: spec 09 step 4 (P2 Part B, home and new audit screens); also hand-check the
+- Next task for Anmol: spec 09 step 5 (P1 Part C, a case's fields); also hand-check the
   eval providers, then publish the numbers (Phase 8)
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -107,7 +107,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] 1. P1 Part A - setup, tables, migrations
 - [x] 2. P2 Part A - Next.js setup, forwarding route, API client, labels
 - [x] 3. P1 Part B - providers, create audit, send cases (real case opener client)
-- [ ] 4. P2 Part B - home and new audit
+- [x] 4. P2 Part B - home and new audit
 - [ ] 5. P1 Part C - a case's fields
 - [ ] 6. P1 Part D - take batch, decisions, history, retry
 - [ ] 7. P2 Part C - review workspace
@@ -140,8 +140,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 07 Part C done - dispatcher (leases, retries), shared runtime,
-  evidence transport seam; 1177 tests; local trial open -> DONE. Next: Part D (Docker).
 - 2026-12-05 Anmol: spec 07 Part D done for the agent - image, compose profile app,
   images.yml; api/web images wait for portal code. Next: Part E (Azure).
 - 2026-12-05 Anmol: spec 07 Part E files done - Bicep, deploy/down scripts (agent only);
@@ -160,3 +158,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   typed API client, labels, web CI job; 42 Vitest tests. Next: step 3 (P1 Part B).
 - 2026-12-05 Anmol: spec 09 step 3 (P1 Part B) done - provider search, create/list audits,
   sending cases through the real case opener client; checked by hand against the case opener. Next: step 4.
+- 2026-12-05 Anmol: spec 09 step 4 (P2 Part B) done - home audit list, new audit (search, cart,
+  create), audit page; 60 Vitest tests; checked through the web server. Next: step 5 (P1 Part C).
