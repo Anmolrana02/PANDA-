@@ -181,7 +181,7 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 8 - evaluation (docs/specs/08-eval.md). Part A is done; next: Part B.
+Phase 8 - evaluation (docs/specs/08-eval.md). Parts A-B are done; next: Part C.
 Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Parts A-B are
 done in code; Part C (dispatcher) too, Part D for the agent only (api and web
 images wait for the portal code). Part E's Azure files are written but not yet

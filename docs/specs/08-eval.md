@@ -250,6 +250,14 @@ The "first 10" numbers in the new results line up with today's.
   - The real list of 10 was made: caqh_web 3, caqh_only 2, web_only 2,
     neither 2, organization 1.
 
+- Part B done (2026-12-05): `agent_plane/eval/metrics.py`.
+  - A labelled (RIGHT or WRONG) finding the agent didn't report raises an error,
+    as does a provider listed twice.
+  - `recommended_match`: no recommendation is "not fixed"; adding only a middle
+    name counts as fixed; `practice_locations` is left out (no comparator).
+  - Score gap uses answered findings with a score.
+  - `EvalResult.everyone` holds all providers (`all` is a Python word).
+
 ## Checked facts (2026-12-05)
 
 1. `validation.csv` (the client's sample reports) can't serve as labels:

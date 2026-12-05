@@ -95,7 +95,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [ ] End-to-end test on 5 providers
 - [x] Part A (spec 08-eval): provider list, checking sheet, labels
 - [ ] Anmol: check the first 10 providers by hand (20 later)
-- [ ] Part B: the numbers
+- [x] Part B: the numbers
 - [ ] Part C: eval/run_eval.py, a LangSmith experiment per code version
 - [ ] Part D: results in docs and README, demo pass
 - [ ] Check each case trace shows nodes, sources called, LLM calls and cost
@@ -130,8 +130,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 06 Part B done - llm_extract (Gemini structured output, grounding,
-  right_person); google-genai added; 1008 tests pass; live test passed (gemini-3.8-flash). Next: Part C.
 - 2026-12-05 Anmol: spec 06 Part C done - Firecrawl website adapter, web offices only check Gold
   offices; 1042 tests; real case: home page didn't name the provider. Next: Part D.
 - 2026-12-05 Anmol: spec 06 Part D done - web search adapter, all four sources work; 1059 tests;
@@ -150,3 +148,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   checked by build and dry run, not deployed. Next: Anmol fills azure.env and deploys.
 - 2026-12-05 Anmol: spec 08 Part A done - picker, checking sheet, labels loader; real list
   of 10 made (130 rows). Next: hand-check them; Part B (the numbers).
+- 2026-12-05 Anmol: spec 08 Part B done - metrics (rates with counts, Wilson, per field,
+  first 10). Next: Part C (LangSmith experiment).
