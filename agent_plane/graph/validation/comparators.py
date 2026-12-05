@@ -19,6 +19,7 @@ from agent_plane.graph.validation.normalizers import (
     Hours,
     clean_text,
     company_name,
+    json_leaves,
     parse_week_hours,
     parse_weekend_hours,
     phone_digits,
@@ -110,30 +111,6 @@ def compare(field_name: str, gold_text: str, evidence_text: str) -> Comparison:
 
 
 # --- reading raw text ---
-
-
-def _leaves(text: str) -> list[str]:
-    """Every text value in JSON text (nulls skipped), or the text itself if it isn't JSON."""
-    stripped = text.strip()
-    if stripped[:1] in ("[", "{"):
-        try:
-            return list(_flatten(json.loads(stripped)))
-        except json.JSONDecodeError:
-            pass
-    return [text]
-
-
-def _flatten(value: Any) -> Iterable[str]:
-    if value is None:
-        return
-    if isinstance(value, Mapping):
-        for item in value.values():
-            yield from _flatten(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _flatten(item)
-    elif str(value).strip():
-        yield str(value)
 
 
 def _object(field_name: str, text: str) -> Mapping[str, Any]:
@@ -234,7 +211,7 @@ def _degree(gold: str, evidence: str) -> Comparison:
 
 def _values(text: str) -> list[str]:
     """The values of a word-overlap field: JSON leaves, each split on | and ;."""
-    parts = (part.strip() for leaf in _leaves(text) for part in _VALUE_SEPARATORS.split(leaf))
+    parts = (part.strip() for leaf in json_leaves(text) for part in _VALUE_SEPARATORS.split(leaf))
     return [part for part in parts if clean_text(part)]
 
 
@@ -265,7 +242,7 @@ def _overlaps(value: str, stop: frozenset[str], e_words: frozenset[str], e_texts
 
 
 def _set_of(text: str) -> frozenset[str]:
-    return frozenset().union(*(split_list(leaf) for leaf in _leaves(text)))
+    return frozenset().union(*(split_list(leaf) for leaf in json_leaves(text)))
 
 
 def _role(gold: str, evidence: str) -> Comparison:
@@ -315,7 +292,7 @@ def _languages(gold: str, evidence: str) -> Comparison:
 
 
 def _ages(text: str) -> frozenset[str]:
-    return frozenset().union(*(split_list(_AGE_NOISE.sub(" ", leaf)) for leaf in _leaves(text)))
+    return frozenset().union(*(split_list(_AGE_NOISE.sub(" ", leaf)) for leaf in json_leaves(text)))
 
 
 def _age_groups(gold: str, evidence: str) -> Comparison:

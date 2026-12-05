@@ -4,14 +4,17 @@ Pure functions, no I/O. Each one takes raw text as a source or Gold has it
 and returns a standard form, or None when the text can't be read that way.
 """
 
+import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
 
 __all__ = [
     "Hours",
     "address_key",
     "clean_text",
     "company_name",
+    "json_leaves",
     "parse_week_hours",
     "parse_weekend_hours",
     "phone_digits",
@@ -89,6 +92,30 @@ def words_overlap(a: str, b: str) -> bool:
     if len(short) >= 4 and long_.startswith(short):
         return True
     return len(short) >= 6 and a[:6] == b[:6]
+
+
+def json_leaves(text: str) -> list[str]:
+    """Every non-empty text value in JSON text (nulls skipped), or [text] if it isn't JSON."""
+    stripped = text.strip()
+    if stripped[:1] in ("[", "{"):
+        try:
+            return list(_flatten(json.loads(stripped)))
+        except json.JSONDecodeError:
+            pass
+    return [text] if text.strip() else []
+
+
+def _flatten(value: Any) -> Iterable[str]:
+    if value is None:
+        return
+    if isinstance(value, Mapping):
+        for item in value.values():
+            yield from _flatten(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _flatten(item)
+    elif str(value).strip():
+        yield str(value)
 
 
 def company_name(s: str) -> str:

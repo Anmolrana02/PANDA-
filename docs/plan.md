@@ -5,9 +5,9 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 4 - validation, all 24 fields with rules (Phase 3 done in code 2026-12-05)
-- Next task for Anmol: spec 04-validation.md Part D (the validation step), after
-  the Part C PR merges; also the LangSmith real-key trial left from 02e
+- Phase: 5 - scoring, routing, ledger (Phase 4 done in code 2026-12-05)
+- Next task for Anmol: write and review docs/specs/05-scoring.md (after the spec 04
+  Part D PR merges); also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -66,7 +66,7 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 - [x] Part A: reason codes NOT_COMPARABLE, AMBIGUOUS_MATCH (contract)
 - [x] Part B: normalizers and comparators
 - [x] Part C: office matching
-- [ ] Part D: validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
+- [x] Part D: validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
 
 ### Phase 5 - scoring, routing, ledger (days 8-9, Anmol)   spec: 05-scoring.md
 - [ ] Scoring engine with golden tests
@@ -122,8 +122,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 02d-2 done - skeleton_steps (29-field report from real Gold, all
-  CANNOT_BE_VERIFIED), run_case (new/resume/finished), command; tried on a real NPI with Postgres. Next: 02e.
 - 2026-12-05 Anmol: spec 02e done - tracing.py (own client, hiding forced, anonymizer keeps only
   error type), wired into run_case + command. 567 tests pass. Phase 2 done once teammate reads a report.
 - 2026-12-05 Anmol: Phase 2 done in code (02a-02e). CI fixed: scaffold_panda.py marked executable
@@ -143,3 +141,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   (800 pass); real-data trial counts in the spec. Next: Part C (office matching).
 - 2026-12-05 Anmol: spec 04 Part C done - match_offices() / OfficeMap, 19 tests (819 pass, C7 seed
   passes: 1,556 of 2,867 CAQH offices matched). Next: Part D (validation step).
+- 2026-12-05 Anmol: spec 04 Part D done - VALIDATE writes real findings (847 tests; D13 seed: 11,161
+  CONFIRMED / 10,947 DISCREPANCY / 48,794 CANNOT_BE_VERIFIED rows). Phase 4 done in code. Next: spec 05.
