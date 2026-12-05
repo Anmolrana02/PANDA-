@@ -484,7 +484,7 @@ bundles), plus the real CAQH adapter on caqh_mini.
 
 - [x] Part A: fixture, tests A1-A13 failing, eva_planner.py, wiring; PR
 - [x] Part B: fixture, tests B1-B9 failing, base.py + caqh.py; PR
-- [ ] Part C: record 4 NPPES replies with the tool, made-up check, tests
+- [x] Part C: record 4 NPPES replies with the tool, made-up check, tests
       C1-C10 failing, nppes.py; PR
 - [ ] Part D: tests D1-D9 failing, retrieve_core.py + evidence_agent.py,
       wiring; try one real NPI end to end; PR
@@ -545,6 +545,22 @@ bundles), plus the real CAQH adapter on caqh_mini.
     office_languages, as in checked fact 1. NO_VALUE is 11,506, not 11,428: the
     difference is 6 no-office providers x 13 location fields (78), so fact 1's
     number was counted before the "no offices" rule.
+- Part C done 2026-12-05 (branch `feat/03c-nppes-adapter`). Agreed:
+  - The recording tool also makes up endpoint addresses, other identifiers and
+    taxonomy license numbers; names are every key ending in `name` or holding
+    `name_`, except `country_name` (so `name_suffix` too). Fixed made-up values;
+    the made-up NPI is given with `--as-npi`. Before writing, the tool checks no
+    replaced value is left anywhere in the output (tests C11-C11c).
+  - Recorded by Claude with Anmol's permission: individual and organization from
+    two Gold NPIs (the individual has credential and middle name), not-found
+    `1999999876`, error `12345`. Checked: the real NPIs appear in no fixture.
+  - Extra rules: more than one result, `last_updated` not a date, or a value over
+    2,000 characters -> `SourceUnavailable` (C13); a non-200 reply that is not
+    5xx/429 is not retried (C6b); the reply's `number` is not checked.
+  - `NppesSettings.from_env` (C12) and `NppesAdapter.aclose()` (C14) added here;
+    `.env.example` waits for Part D. C10 `live` reads `PANDA_LIVE_NPPES_NPI`; it
+    passed once against the real registry.
+  - `.cache` was already in `.gitignore`. `httpx>=0.29.0` added to pyproject.
 
 - Phase 4 (04-validation.md) uses these bundles: normalizers and comparators
   for the first 13 fields, office matching (CAQH offices to Gold offices, by
