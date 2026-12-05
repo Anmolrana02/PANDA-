@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 6 - web evidence and knowledge graph (Phase 5 done in code 2026-12-05)
-- Next task for Anmol: spec 06 Part D (web search adapter), after the Part C PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 06 Part E (Neo4j knowledge graph), after the Part C and D PRs merge; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -78,7 +78,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part A: search inputs for the web sources (planner-v2)
 - [x] Part B: Gemini extraction with grounding
 - [x] Part C: Provider Website adapter (Firecrawl, cache); web offices only check Gold offices
-- [ ] Part D: Google search adapter
+- [x] Part D: Google search adapter
 - [ ] Part E: Neo4j loader and queries
 
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
@@ -123,8 +123,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 04 Part B done - normalizers + compare() for 23 fields, 133 tests
-  (800 pass); real-data trial counts in the spec. Next: Part C (office matching).
 - 2026-12-05 Anmol: spec 04 Part C done - match_offices() / OfficeMap, 19 tests (819 pass, C7 seed
   passes: 1,556 of 2,867 CAQH offices matched). Next: Part D (validation step).
 - 2026-12-05 Anmol: spec 04 Part D done - VALIDATE writes real findings (847 tests; D13 seed: 11,161
@@ -144,3 +142,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   right_person); google-genai added; 1008 tests pass; live test passed (gemini-3.8-flash). Next: Part C.
 - 2026-12-05 Anmol: spec 06 Part C done - Firecrawl website adapter, web offices only check Gold
   offices; 1042 tests; real case: home page didn't name the provider. Next: Part D.
+- 2026-12-05 Anmol: spec 06 Part D done - web search adapter, all four sources work; 1059 tests;
+  5-provider trial: search finds values, no route changed. Next: Part E (Neo4j).

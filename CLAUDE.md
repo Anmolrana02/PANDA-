@@ -181,8 +181,8 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 6 - web evidence and knowledge graph (docs/specs/06-web.md). Parts A-C are
-done in code; next: Part D (web search adapter).
+Phase 6 - web evidence and knowledge graph (docs/specs/06-web.md). Parts A-D are
+done in code; next: Part E (knowledge graph).
 Phase 5 (docs/specs/05-scoring.md, Parts A-D) is done in code: all seven graph
 steps are real. Phase 4 (docs/specs/04-validation.md) is done in code. Phase 2 closes
 when the teammate reads a report from their API.

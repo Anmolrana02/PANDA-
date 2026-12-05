@@ -25,8 +25,9 @@ from pydantic import BaseModel, ConfigDict
 from agent_plane.evs.adapters.base import SourceAdapter
 from agent_plane.evs.adapters.caqh import CaqhAdapter
 from agent_plane.evs.adapters.firecrawl_web import FirecrawlWebAdapter
+from agent_plane.evs.adapters.google_search import WebSearchAdapter
 from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
-from agent_plane.evs.adapters.web_common import WebSettings
+from agent_plane.evs.adapters.web_common import WebAdapter, WebSettings
 from agent_plane.evs.llm_extract import GeminiExtractor
 from agent_plane.graph.action.outreach import make_outreach_step
 from agent_plane.graph.checkpointer import open_checkpointer
@@ -70,7 +71,6 @@ __all__ = [
 _REPRESENTATION_VAR = "PANDA_REPRESENTATION"
 _VERSION_KEYS = ("gold_version", "trust_matrix_version", "supplement_version")
 _CASE_ID_HEX_BYTES = 6  # 12 hex characters
-_ADAPTER_SOURCES = frozenset({SourceId.CAQH, SourceId.NPPES, SourceId.PROVIDER_WEBSITE})
 _WEB_SOURCES = frozenset({SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH})
 
 
@@ -183,10 +183,7 @@ def build_adapters(
     nppes: NppesSettings,
     web: WebSettings | None = None,
 ) -> dict[SourceId, SourceAdapter]:
-    """One adapter per enabled source. Refuses a source that has no adapter yet."""
-    missing = sorted(s.value for s in enabled_sources - _ADAPTER_SOURCES)
-    if missing:
-        raise ValueError(f"no adapter for enabled sources: {missing}")
+    """One adapter per enabled source. Web sources need their settings."""
     web_sources = sorted(s.value for s in enabled_sources & _WEB_SOURCES)
     if web_sources and web is None:
         raise ValueError(f"enabled web sources need web settings: {web_sources}")
@@ -195,17 +192,36 @@ def build_adapters(
         adapters[SourceId.CAQH] = CaqhAdapter(seed_dir)
     if SourceId.NPPES in enabled_sources:
         adapters[SourceId.NPPES] = NppesAdapter(nppes.base_url, nppes.cache_dir)
-    if SourceId.PROVIDER_WEBSITE in enabled_sources and web is not None:
-        extractor = GeminiExtractor(web.extract.api_key, web.extract.model, web.extract.max_chars)
-        adapters[SourceId.PROVIDER_WEBSITE] = FirecrawlWebAdapter(
-            web.firecrawl_api_key, web.cache_dir, extractor, cache_days=web.cache_days
-        )
+    if web is not None and web_sources:
+        adapters.update(_web_adapters(enabled_sources, web))
     return adapters
+
+
+def _web_adapters(
+    enabled_sources: frozenset[SourceId], web: WebSettings
+) -> dict[SourceId, SourceAdapter]:
+    """The enabled web adapters, sharing one Gemini extractor."""
+    extractor = GeminiExtractor(web.extract.api_key, web.extract.model, web.extract.max_chars)
+    classes: tuple[type[FirecrawlWebAdapter | WebSearchAdapter], ...] = (
+        FirecrawlWebAdapter,
+        WebSearchAdapter,
+    )
+    return {
+        adapter.source_id: adapter(
+            web.firecrawl_api_key,
+            web.cache_dir,
+            extractor,
+            cache_days=web.cache_days,
+            max_chars=web.extract.max_chars,
+        )
+        for adapter in classes
+        if adapter.source_id in enabled_sources
+    }
 
 
 async def _close_adapters(adapters: Mapping[SourceId, SourceAdapter]) -> None:
     for adapter in adapters.values():
-        if isinstance(adapter, NppesAdapter | FirecrawlWebAdapter):
+        if isinstance(adapter, NppesAdapter | WebAdapter):
             await adapter.aclose()
 
 
