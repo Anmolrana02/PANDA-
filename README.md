@@ -154,6 +154,20 @@ Every error is `{"code": ..., "message": ...}`. The migration also creates
 already uses. On Mac or in a container, `uv run uvicorn portal_plane.api.main:app`
 works too.
 
+### Review screen (spec 09, P2)
+
+The Next.js app in `portal_plane/web` (Node.js 22). Its server forwards every
+`/api/v1` call to the portal API at `PANDA_API_URL` (default
+`http://localhost:8000`; set it in `portal_plane/web/.env.local`), so the browser
+never talks to FastAPI directly. Start the portal API first, then:
+
+```
+cd portal_plane/web
+npm install
+npm run dev          # http://localhost:3000
+npm run check        # lint, types, format, tests
+```
+
 ### Running the agent in Docker (spec 07 Part D)
 
 ```

@@ -251,3 +251,6 @@ Thumbs.db
 # Local scratch files
 test.ipynb
 test.py
+
+# Next.js review screen: its lib/ folder is source code, not a Python build folder
+!portal_plane/web/lib/

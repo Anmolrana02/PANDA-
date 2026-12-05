@@ -220,3 +220,16 @@ and Azure, which are now steps #10-#11.
   - API tests run the app with `run_async` + `httpx.ASGITransport` and enter the lifespan
     by hand (Starlette's TestClient uses Windows' Proactor loop, which psycopg refuses).
   - `CASE_OPENER_URL` and `CASE_OPENER_API_KEY` join `PortalSettings` in Part B.
+- Step 2 (P2 Part A) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-web-setup.md`).
+  Notes for later steps:
+  - create-next-app gave **Next.js 16.5** (React 19.3) with Cache Components on. Route params
+    are a Promise, and route handlers must not export `dynamic`. Read
+    `portal_plane/web/node_modules/next/dist/docs/` before writing pages.
+  - `@types/node` is `^22` (the generator's `^20` clashed with Vitest 5).
+  - The forwarding logic is in `lib/forward.ts` (a route file may not export helpers).
+    `PANDA_API_URL` defaults to `http://localhost:8000`, and the timeout is 30 s.
+  - The root `.gitignore` ignores every `lib/` folder; `!portal_plane/web/lib/` re-includes ours.
+  - `lib/api.ts` types for P1 Parts B-E follow P1's text. Check them against the real
+    answers when each API part is built.
+  - `app/layout.tsx` still loads Geist through `next/font/google` (downloaded at build time).
+    If step 10's image build runs offline, switch to a local font.
