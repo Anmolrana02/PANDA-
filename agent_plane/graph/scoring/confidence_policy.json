@@ -1,5 +1,13 @@
 {
-  "_comment": "Case score bands and deductions only. Weights and trust scores stay in the trust matrix. Fill in once the mentor confirms the bands.",
-  "case_bands": {},
-  "deductions": []
+  "policy_version": "policy-v1",
+  "bands": {"high": 0.80, "medium": 0.65},
+  "auto_confirm_min_coverage": 0.80,
+  "action_min_score": 0.80,
+  "recency": {"no_date": 0.5, "floor": 0.5},
+  "quality": {"STATED": 1.0, "TRANSFORMED": 0.8},
+  "reliability": {"High": 1.0, "Medium": 0.7, "Low": 0.4},
+  "corroboration_single_source": 0.5,
+  "deductions": {"sensitive_without_primary": 0.10},
+  "sensitive_tiers": ["tier_3", "tier_3_fatal"],
+  "fatal_tiers": ["tier_3_fatal"]
 }
