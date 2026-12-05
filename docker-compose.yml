@@ -36,6 +36,39 @@ services:
     volumes:
       - neo4j-data:/data
 
+  # The agent: case opener, dispatcher and graph (spec 07 Part D). Only with
+  #   docker compose --profile app up -d --build
+  agent:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/agent.Dockerfile
+    image: panda-agent
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside compose the database is "postgres", not "localhost". These win
+      # over .env.
+      DATABASE_URL: postgresql://panda:panda@postgres:5432/panda
+      CHECKPOINT_BACKEND: postgres
+      CHECKPOINT_POSTGRES_URL: postgresql://panda:panda@postgres:5432/panda_checkpoints
+      PANDA_SEED_DIR: /data/seed
+      PANDA_CACHE_DIR: /app/.cache/panda
+    ports:
+      # This machine only.
+      - "127.0.0.1:8100:8100"
+    volumes:
+      # The client CSVs, read-only. They are never part of the image.
+      - ./data_plane/seed:/data/seed:ro
+      - agent-cache:/app/.cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Running cases get 30 seconds to finish.
+    stop_grace_period: 45s
+
 volumes:
   postgres-data:
   neo4j-data:
+  agent-cache:

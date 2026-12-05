@@ -33,3 +33,16 @@ jobs:
       - run: uv run pytest
         env:
           PANDA_TEST_POSTGRES_URL: postgresql://panda:panda@localhost:5432/panda_checkpoints
+
+  # Spec 07-infra D8: the agent image builds, starts and holds no data or secrets.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/docker/agent.Dockerfile -t panda-agent .
+      - name: The program starts
+        run: docker run --rm panda-agent /app/.venv/bin/python -m agent_plane.case_opener --help
+      - name: No seed CSV and no .env inside
+        run: |
+          found=$(docker run --rm panda-agent find /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' \) -not -path '/app/.venv/*')
+          test -z "$found"

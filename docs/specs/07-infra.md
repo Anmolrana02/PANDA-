@@ -451,6 +451,18 @@ F6. New settings then: `PANDA_EVIDENCE_TRANSPORT` (`inprocess` default /
   - httpx's request log is turned down: its lines hold NPPES URLs with NPIs.
   - Local trial passed (CAQH only, tracing off: PENDING → DONE, HITL_PENDING;
     no NPI or key in the log; trial rows deleted).
+- Part D done for the agent (2026-12-05): `agent.Dockerfile`, `.dockerignore`,
+  compose service `agent` (profile `app`), `images.yml`, an `image` job in CI.
+  - **Not built:** the api and web images, their compose services and D8's
+    check at localhost:3000. The portal API is still placeholders and there is
+    no web app. `api.Dockerfile` and `web.Dockerfile` stay placeholders.
+  - `.dockerignore` also leaves out the test folders and `docs/`.
+  - Compose publishes the agent on 127.0.0.1 only and gives it 45 s to stop.
+  - `images.yml` pushes from `main` only, also when run by hand.
+  - The `/health` check says the program answers, not that the dispatcher
+    runs: that is in the response body.
+  - Local trial passed in the container (CAQH only, tracing off: DONE,
+    healthy; no NPI or key in the log; trial rows deleted).
 
 ## Out of scope
 

@@ -85,7 +85,8 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part A: shared contract, case registry, case status
 - [x] Part B: case opener service and HTTP API
 - [x] Part C: dispatcher, shared runtime, evidence transport seam
-- [ ] Part D: Docker images and the full local stack
+- [x] Part D (agent): agent image, compose profile `app`, images workflow
+- [ ] Part D (api, web): their images, once the portal code exists
 - [ ] Part E: Azure deploy
 - [ ] Part F (later): Service Bus between graph and EVS
 
@@ -126,8 +127,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 05 Part C done - router (Route, choose_route D8, terminal_status) +
-  action_staging (stage_actions D9), 25 tests (944 pass). Next: Part D (steps and wiring).
 - 2026-12-05 Anmol: spec 05 Part D done - SCORE/ROUTE/WRITE_LEDGER/OUTREACH real, run_case uses all
   7 real steps (957 tests; D8 seed 20 cases: 10 needs_review, 8 provider_outreach, 2 escalate,
   avg 0.7008). Phase 5 done in code. Next: Phase 6 spec.
@@ -147,3 +146,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   fastapi + uvicorn. Next: Part C (dispatcher).
 - 2026-12-05 Anmol: spec 07 Part C done - dispatcher (leases, retries), shared runtime,
   evidence transport seam; 1177 tests; local trial open -> DONE. Next: Part D (Docker).
+- 2026-12-05 Anmol: spec 07 Part D done for the agent - image, compose profile app,
+  images.yml; api/web images wait for portal code. Next: Part E (Azure).

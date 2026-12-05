@@ -1,0 +1,35 @@
+# Builds the images and pushes them to GitHub's registry (spec 07-infra D6) on
+# every push to main, or when run by hand. Uses the workflow's own token.
+# Only the agent for now: the api and web images wait for the portal code.
+name: images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  agent:
+    # By hand from another branch would move "latest" away from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/anmolrana02/panda-agent
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build
+        run: |
+          docker build -f infra/docker/agent.Dockerfile \
+            --label org.opencontainers.image.source="${{ github.server_url }}/${{ github.repository }}" \
+            --label org.opencontainers.image.revision="${{ github.sha }}" \
+            -t "$IMAGE:${GITHUB_SHA::7}" -t "$IMAGE:latest" .
+      - name: Push
+        run: |
+          docker push "$IMAGE:${GITHUB_SHA::7}"
+          docker push "$IMAGE:latest"

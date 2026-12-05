@@ -1,0 +1,28 @@
+# What never goes into a Docker image (spec 07-infra D7). No "!" lines: nothing
+# listed here may be put back.
+.git
+.github
+.claude
+.venv
+**/.venv
+.cache
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache
+**/node_modules
+**/.next
+
+# Secrets
+.env*
+**/.env*
+
+# Provider data: mounted at run time, never copied
+data_plane/seed/*.csv
+data_plane/seed/**/*.csv
+**/*.local.*
+data
+
+# Not needed to run
+**/tests
+docs
