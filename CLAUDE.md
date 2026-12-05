@@ -182,6 +182,6 @@ Run tests, ruff and mypy before saying a task is finished.
 ## Current phase
 
 Phase 3 - evidence, first 13 fields (docs/specs/03-evidence.md, one PR per
-part). Part A (planner) done; next task: Part B (adapter interface + CAQH).
+part). Parts A (planner) and B (CAQH adapter) done; next task: Part C (NPPES adapter).
 Phase 2 is done in code; it closes when the teammate reads a report from their API.
 (Update this line when the phase changes.)

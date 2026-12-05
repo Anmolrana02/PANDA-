@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 3 - evidence, first 13 fields
-- Next task for Anmol: spec 03-evidence.md Part B (adapter interface + CAQH adapter),
-  after the Part A PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 03-evidence.md Part C (NPPES adapter; needs one live
+  recording with the tool), after the Part B PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -59,7 +59,7 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 
 ### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md
 - [x] Trust rules loader (client + supplement) and planner   Part A
-- [ ] CAQH CSV adapter
+- [x] CAQH CSV adapter   Part B
 - [ ] NPPES adapter with recorded fixtures
 
 ### Phase 4 - validation, first 13 fields (days 6-8, Anmol)   spec: 04-validation.md
@@ -120,8 +120,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-04 Anmol: spec 00b done - load_trust_supplement, load_active_rules,
-  rule_versions; is_active must be true/false (new test 12). 382 tests pass. Next: 01c.
 - 2026-12-04 Anmol: spec 01c done (Parts A-D, one commit each) - CLIENT_RULE/TEAM_RULE/
   PENDING_MENTOR, supplement_version, NO_SOURCE_RULE, rule_origin; spec v3 fixes the
   empty-sources rule. 416 tests pass. Next: 02a.
@@ -142,3 +140,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   (ruff EXE001 on Linux had failed every PR since 02a). Handoff: docs/phase-3-handoff.md. Next: 03a planner.
 - 2026-12-05 Anmol: spec 03 Part A done - eva_planner (PANDA_ENABLED_SOURCES, build_search_plan,
   plan step with RuleVersionMismatch), wired into run_case + command. 587 tests pass with Postgres. Next: Part B.
+- 2026-12-05 Anmol: spec 03 Part B done - evs/adapters/base.py (EvidenceRequest, SourceAdapter,
+  SourceUnavailable, field_text, bundles) + CaqhAdapter; real run matches fact 1. 611 tests pass. Next: Part C.

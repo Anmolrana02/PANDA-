@@ -483,7 +483,7 @@ bundles), plus the real CAQH adapter on caqh_mini.
 ## Tasks (one PR per part)
 
 - [x] Part A: fixture, tests A1-A13 failing, eva_planner.py, wiring; PR
-- [ ] Part B: fixture, tests B1-B9 failing, base.py + caqh.py; PR
+- [x] Part B: fixture, tests B1-B9 failing, base.py + caqh.py; PR
 - [ ] Part C: record 4 NPPES replies with the tool, made-up check, tests
       C1-C10 failing, nppes.py; PR
 - [ ] Part D: tests D1-D9 failing, retrieve_core.py + evidence_agent.py,
@@ -529,6 +529,22 @@ bundles), plus the real CAQH adapter on caqh_mini.
   - The planner keeps its own level -> group mapping instead of importing
     the skeleton's `DATA_GROUP_BY_LEVEL`.
   - Tried on one real Gold NPI with Postgres: HITL_PENDING, saved plan as in A13.
+- Part B done 2026-12-05 (branch `feat/03b-caqh-adapter`, stacked on Part A). Agreed:
+  - Number of offices = length of `practice_location_id`; a column is per office
+    when it is a list of exactly that length.
+  - `SourceUnavailable` (never a guess) for: a bad attestation date (B12), an NPI
+    on two CAQH rows (B13), a missing attestation number (B14), a value over
+    2,000 characters (B11).
+  - Extra tests B3b (per-provider column, empty office value, 5-column field),
+    B10 (`unavailable_bundle`).
+  - `base.py` also has `make_bundle` (rule B5), for every adapter.
+  - `field_text` and the office address rule are written in `evs/adapters/`, not
+    imported from the skeleton (same rule, duplicated until the skeleton goes).
+  - Real run, all 1000 Gold providers, enabled {CAQH}: FOUND 28,359, NOT_FOUND 3,864,
+    UNAVAILABLE 832 (role), AMBIGUOUS 2,876 patient_age_restrictions + 2,213
+    office_languages, as in checked fact 1. NO_VALUE is 11,506, not 11,428: the
+    difference is 6 no-office providers x 13 location fields (78), so fact 1's
+    number was counted before the "no offices" rule.
 
 - Phase 4 (04-validation.md) uses these bundles: normalizers and comparators
   for the first 13 fields, office matching (CAQH offices to Gold offices, by
