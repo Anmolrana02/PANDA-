@@ -225,6 +225,7 @@ __marimo__/
 
 # Seed / provider data (may be real internal data - never commit)
 data_plane/seed/*.csv
+data_plane/eval/*.csv
 data/
 *.csv
 !data_plane/policy/*.csv

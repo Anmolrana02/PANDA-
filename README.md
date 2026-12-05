@@ -127,6 +127,13 @@ months; Container Apps has a monthly free amount; storage costs cents and the
 logs are capped at 0.1 GB a day. A 20 USD budget emails you at 50, 80 and 100%.
 It only warns: it does not stop anything.
 
+### Evaluation: checking providers by hand (spec 08 Part A)
+
+A fixed list of providers is checked by a person, without seeing the agent's
+answers; later the agent is scored against it. How to make the sheet and fill it
+in: `data_plane/eval/README.md`. The sheet holds real NPIs and stays on your
+machine.
+
 ### Web sources (spec 06, decision 005)
 
 Add `provider_website` and/or `google_search` to `PANDA_ENABLED_SOURCES` and set
