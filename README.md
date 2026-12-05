@@ -19,12 +19,17 @@ uv run pytest               # all tests
 
 ```
 docker compose exec -T postgres psql -U panda -d panda < data_plane/stores/sql/validation_reports.sql
-# set CHECKPOINT_BACKEND, CHECKPOINT_POSTGRES_URL, DATABASE_URL, PANDA_REPRESENTATION (see .env.example)
+# set CHECKPOINT_BACKEND, CHECKPOINT_POSTGRES_URL, DATABASE_URL, PANDA_REPRESENTATION,
+# PANDA_ENABLED_SOURCES (e.g. caqh,nppes); optional: PANDA_EVIDENCE_CONCURRENCY,
+# NPPES_API_URL, PANDA_CACHE_DIR (see .env.example)
 uv run python -m agent_plane.graph.run_case_graph --npi <NPI> [--case-id <id>] [--case-type COVERAGE]
 ```
 
 The same `--case-id` again continues a crashed case, or returns a finished
-one as saved. The output shows only the last four digits of the NPI.
+one as saved. The case asks CAQH (the local `caqh_.csv`) and the
+public NPPES registry for evidence (spec 03-evidence); a source that fails comes
+back as UNAVAILABLE evidence and the case goes on. The report itself is still
+the skeleton's until Phase 4. The output shows only the last four digits of the NPI.
 
 ### Tracing (LangSmith, decision 003 and spec 02e)
 

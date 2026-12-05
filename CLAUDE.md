@@ -181,7 +181,7 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 3 - evidence, first 13 fields (docs/specs/03-evidence.md, one PR per
-part). Parts A-C (planner, CAQH, NPPES) done; next task: Part D (collect step).
-Phase 2 is done in code; it closes when the teammate reads a report from their API.
+Phase 4 - validation, first 13 fields. Next task: write docs/specs/04-validation.md.
+Phase 3 (docs/specs/03-evidence.md, Parts A-D) is done in code. Phase 2 closes
+when the teammate reads a report from their API.
 (Update this line when the phase changes.)

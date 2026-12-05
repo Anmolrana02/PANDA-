@@ -32,6 +32,7 @@ from agent_plane.graph.tracing import (
     hide_error_message,
     make_tracer,
 )
+from agent_plane.tests.fake_adapters import fake_adapters
 from common.aio import run_async
 from common.evidence import SourceId
 from common.search_plan import CaseType
@@ -358,6 +359,7 @@ def test_t17_run_case_traces_a_new_case(fake_langsmith: tuple[str, _Recorder]) -
                 trust_path=TRUST,
                 supplement_path=SUPPLEMENT,
                 enabled_sources=frozenset({SourceId.CAQH, SourceId.NPPES}),
+                adapters=fake_adapters(),
                 tracer=tracer,
             )
         )

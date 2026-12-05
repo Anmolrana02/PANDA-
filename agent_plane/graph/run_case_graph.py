@@ -22,8 +22,16 @@ from langchain_core.tracers.langchain import LangChainTracer
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel, ConfigDict
 
+from agent_plane.evs.adapters.base import SourceAdapter
+from agent_plane.evs.adapters.caqh import CaqhAdapter
+from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
 from agent_plane.graph.checkpointer import open_checkpointer
 from agent_plane.graph.eva.eva_planner import PlannerSettings, make_plan_step
+from agent_plane.graph.eva.evidence_agent import (
+    DEFAULT_CONCURRENCY,
+    CollectSettings,
+    make_collect_step,
+)
 from agent_plane.graph.langgraph_flow import build_case_graph
 from agent_plane.graph.skeleton_steps import ReportSaver, make_skeleton_steps
 from agent_plane.graph.state import CaseState, NodeName
@@ -46,6 +54,7 @@ __all__ = [
     "PinnedVersionChanged",
     "RunConfigError",
     "RunSettings",
+    "build_adapters",
     "main",
     "run_case",
 ]
@@ -107,6 +116,8 @@ async def run_case(
     store: ReportSaver,
     representation: str,
     enabled_sources: frozenset[SourceId],
+    adapters: Mapping[SourceId, SourceAdapter],
+    concurrency: int = DEFAULT_CONCURRENCY,
     seed_dir: Path = SEED_DIR,
     trust_path: Path = TRUST_PATH,
     supplement_path: Path = SUPPLEMENT_PATH,
@@ -116,12 +127,13 @@ async def run_case(
 
     Every graph call (new case or resume) is traced with `case_run_config`; a
     finished case returned as saved runs nothing, so it makes no trace.
-    PLAN_EVIDENCE is the real planner (spec 03 Part A); the other steps are
-    still the skeleton's.
+    PLAN_EVIDENCE is the real planner (spec 03 Part A) and COLLECT_EVIDENCE asks
+    the adapters (Part D); the other steps are still the skeleton's.
     """
     gold = get_gold_record(request.npi, seed_dir)
     steps = make_skeleton_steps(gold, representation, store)
     steps[NodeName.PLAN_EVIDENCE] = make_plan_step(enabled_sources, trust_path, supplement_path)
+    steps[NodeName.COLLECT_EVIDENCE] = make_collect_step(adapters, concurrency)
     graph = build_case_graph(steps).compile(checkpointer=saver)
     config: Any = {"configurable": {"thread_id": request.case_id}}
     current = {"gold_version": gold.gold_version, **rule_versions(trust_path, supplement_path)}
@@ -144,6 +156,27 @@ async def run_case(
         )
         result = await graph.ainvoke(start, _traced(config, start, representation, tracer))
     return CaseState.model_validate(result)
+
+
+def build_adapters(
+    enabled_sources: frozenset[SourceId], seed_dir: Path, nppes: NppesSettings
+) -> dict[SourceId, SourceAdapter]:
+    """One adapter per enabled source. Refuses a source that has no adapter yet."""
+    missing = sorted(s.value for s in enabled_sources if s not in (SourceId.CAQH, SourceId.NPPES))
+    if missing:
+        raise ValueError(f"no adapter for enabled sources: {missing}")
+    adapters: dict[SourceId, SourceAdapter] = {}
+    if SourceId.CAQH in enabled_sources:
+        adapters[SourceId.CAQH] = CaqhAdapter(seed_dir)
+    if SourceId.NPPES in enabled_sources:
+        adapters[SourceId.NPPES] = NppesAdapter(nppes.base_url, nppes.cache_dir)
+    return adapters
+
+
+async def _close_adapters(adapters: Mapping[SourceId, SourceAdapter]) -> None:
+    for adapter in adapters.values():
+        if isinstance(adapter, NppesAdapter):
+            await adapter.aclose()
 
 
 def _traced(
@@ -201,6 +234,8 @@ def main(
         tracer = make_tracer(TraceSettings.from_env())  # before anything is opened
         settings = RunSettings.from_env()
         planner = PlannerSettings.from_env()
+        collect = CollectSettings.from_env()
+        nppes = NppesSettings.from_env()
         request = CaseRequest(
             npi=args.npi,
             case_id=args.case_id or f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}",
@@ -208,18 +243,24 @@ def main(
         )
 
         async def run() -> CaseState:
-            async with open_saver() as saver, open_store() as store:
-                return await run_case(
-                    request,
-                    saver=saver,
-                    store=store,
-                    representation=settings.representation,
-                    enabled_sources=planner.enabled_sources,
-                    seed_dir=args.seed_dir,
-                    trust_path=args.trust_path,
-                    supplement_path=args.supplement_path,
-                    tracer=tracer,
-                )
+            adapters = build_adapters(planner.enabled_sources, args.seed_dir, nppes)
+            try:
+                async with open_saver() as saver, open_store() as store:
+                    return await run_case(
+                        request,
+                        saver=saver,
+                        store=store,
+                        representation=settings.representation,
+                        enabled_sources=planner.enabled_sources,
+                        adapters=adapters,
+                        concurrency=collect.concurrency,
+                        seed_dir=args.seed_dir,
+                        trust_path=args.trust_path,
+                        supplement_path=args.supplement_path,
+                        tracer=tracer,
+                    )
+            finally:
+                await _close_adapters(adapters)
 
         state = run_async(run())
     except Exception as exc:  # noqa: BLE001 - spec C4: any error becomes one "error:" line

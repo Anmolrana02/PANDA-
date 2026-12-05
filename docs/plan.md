@@ -5,9 +5,9 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 3 - evidence, first 13 fields
-- Next task for Anmol: spec 03-evidence.md Part D (collect step, wiring), after
-  the Part C PR merges; also the LangSmith real-key trial left from 02e
+- Phase: 4 - validation, first 13 fields (Phase 3 done in code 2026-12-05)
+- Next task for Anmol: write and review docs/specs/04-validation.md (after the
+  Part D PR merges); also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -57,7 +57,7 @@ Tick the ones you have already done; only the loader is confirmed done.
       Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
 Done when: teammate can read the report from their API. (Code done; waiting on the teammate.)
 
-### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md
+### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md   DONE IN CODE 2026-12-05
 - [x] Trust rules loader (client + supplement) and planner   Part A
 - [x] CAQH CSV adapter   Part B
 - [x] NPPES adapter with recorded fixtures   Part C
@@ -120,8 +120,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 02a (v2, Pydantic CaseState) done - move_to, NodeError, rules 7a-7f,
-  CHECKPOINT_ALLOWED_TYPES; langgraph 1.2.25 added. 454 tests pass. Next: 02b.
 - 2026-12-05 Anmol: spec 02b done - build_case_graph (7 async steps passed in, uncompiled),
   EXPECTED_STATUS + StepContractError, crash keeps case resumable. 473 tests pass. Next: 02c.
 - 2026-12-05 Anmol: spec 02c done (Part A common/aio.py run_async; Part B checkpointer:
@@ -141,3 +139,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   SourceUnavailable, field_text, bundles) + CaqhAdapter; real run matches fact 1. 611 tests pass. Next: Part C.
 - 2026-12-05 Anmol: spec 03 Part C done - NppesAdapter (httpx, retries 1 s/3 s, cache, C5 table),
   record_nppes tool (made-up values + leftover check); 4 fixtures recorded. 641 tests pass. Next: Part D.
+- 2026-12-05 Anmol: spec 03 Part D done - retrieve_core + collect step (semaphore, plan order,
+  UNAVAILABLE on source failure), wired into run_case + command; real NPI end to end. 662 tests pass.
+  Phase 3 done in code. Next: write 04-validation.md.
