@@ -51,6 +51,27 @@ the row's `staged_actions` lists one task per finding that isn't CONFIRMED
 (ESCALATE, OUTREACH, REVIEW or VERIFY). PANDA never changes the directory.
 With CAQH and NPPES only, most real cases land in `needs_review` (spec 05 D8).
 
+### Case opener (spec 07 Part B)
+
+The HTTP API the portal uses to open a case and ask how it is going. Set
+`CASE_OPENER_API_KEY` (a secret you make up, at least 16 characters; the portal
+needs the same value), `CHECKPOINT_BACKEND` and `CHECKPOINT_POSTGRES_URL`.
+
+```
+docker compose up -d postgres
+uv run --env-file .env python -m agent_plane.case_opener     # http://127.0.0.1:8100
+```
+
+| Call | Answer |
+|---|---|
+| `POST /api/v1/cases` `{request_id, npi, gold_version?}` | 201 new case, 200 the same request again |
+| `GET /api/v1/cases/{agent_case_id}` | agent state, dispatch state, attempts |
+| `GET /health` | `{"status": "ok", "dispatcher": "off"}`; 503 if Postgres is down |
+
+The two `/api` calls need the header `X-Panda-Key`. The message shapes are in
+`common/case_opener_contract.py`. **Cases stay PENDING** until the dispatcher
+(Part C) exists. It listens on this machine only unless `--host` says otherwise.
+
 ### Web sources (spec 06, decision 005)
 
 Add `provider_website` and/or `google_search` to `PANDA_ENABLED_SOURCES` and set

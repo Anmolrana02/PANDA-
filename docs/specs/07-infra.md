@@ -420,6 +420,20 @@ F6. New settings then: `PANDA_EVIDENCE_TRANSPORT` (`inprocess` default /
     attempt. A reason over 200 characters is refused by the registry too.
   - A checkpoint without a status yet reads as CREATED.
   - Postgres tests run in their own temporary schema.
+- Part B done (2026-12-05): `case_opener/service.py`, `app.py`, `__main__.py`,
+  `seed_dir_from_env`, `CaseRegistry.get_by_request`, `new_case_id`.
+  `fastapi` and `uvicorn` added.
+  - The request id is checked first: a repeated request gets its case back even
+    if Gold changed since.
+  - `create_app(settings, registry=..., saver=...)` takes both already open
+    (`open_services`), so a down database is one error line, not a lifespan
+    traceback. `runtime` arrives in Part C; `/health` says dispatcher "off".
+  - Unexpected errors answer 500 with code TRY_AGAIN; only the type is logged.
+  - FastAPI 0.165 has its own OpenTelemetry support: switched off in the app
+    (nothing was configured to receive it).
+  - Local server trial passed (201, then 200 for the same request, CREATED /
+    PENDING, 401 without the key; no NPI or key in the log).
+- Part A notes, for Part C:
   - For Part C: nothing in the registry caps attempts, so a case that crashes
     the process every time would be reclaimed for ever. The dispatcher must
     exhaust a claimed case whose attempts exceed the maximum.
