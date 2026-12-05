@@ -11,6 +11,7 @@ __all__ = [
     "Hours",
     "address_key",
     "clean_text",
+    "company_name",
     "parse_week_hours",
     "parse_weekend_hours",
     "phone_digits",
@@ -50,6 +51,7 @@ _SHORT_WORDS: Mapping[str, str] = {
     "WEST": "W",
 }
 _UNIT_WORDS = frozenset({"STE", "FL", "UNIT", "APT", "RM", "BLDG"})
+_COMPANY_ENDINGS = frozenset({"INC", "LLC", "PC", "PLLC", "LLP", "CORP"})
 
 _WEEKDAYS = ("MON", "TUE", "WED", "THU", "FRI")
 _WEEKEND = ("SAT", "SUN")
@@ -87,6 +89,14 @@ def words_overlap(a: str, b: str) -> bool:
     if len(short) >= 4 and long_.startswith(short):
         return True
     return len(short) >= 6 and a[:6] == b[:6]
+
+
+def company_name(s: str) -> str:
+    """clean_text with one trailing INC, LLC, PC, PLLC, LLP or CORP removed."""
+    cleaned = clean_text(s).split()
+    if len(cleaned) > 1 and cleaned[-1] in _COMPANY_ENDINGS:
+        cleaned = cleaned[:-1]
+    return " ".join(cleaned)
 
 
 def split_list(s: str) -> frozenset[str]:

@@ -398,5 +398,18 @@ NPPES adapter.
   443 NOT_COMPARABLE; degree 408 / 418 NOT_COMPARABLE; specialty 815 / 13 MISMATCH /
   4 NOT_COMPARABLE; provider_name 827 / 4 MISMATCH / 1 GOLD_MISSING_PART. For Part D:
   776 providers have no CAQH languages while Gold says English (an empty case, D2).
-- [ ] Part C
+- [x] Part C (2026-12-05, branch `feat/04c-office-matching`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-office-matching.md`):
+  - the spec's `assignment` is a tuple of `OfficeAssignment(source_id, office_id,
+    group_id, candidates)` plus `OfficeMap.group_of(...)`; `candidates` lists the
+    Gold groups an ambiguous office could be (for AMBIGUOUS_MATCH rows in Part D);
+  - an office with no `practice_location_id` is known by its display address;
+  - no usable address (no FOUND practice_address, not a JSON object, empty street
+    key or no zip-5) → ambiguous with no candidates; it marks no Gold group AMBIGUOUS;
+  - a Gold office with no usable address is never a candidate;
+  - the name tie-break uses `normalizers.company_name` (moved from the comparators);
+    Gold contexts use the skeleton's `office_values` / `location_context` (made public).
+  Real-data run (CAQH only, counts only): 2,867 distinct CAQH offices: 1,556 matched
+  to a Gold office, 881 reported-only, 213 ambiguous between Gold offices, 217 with no
+  usable address. Gold groups: 1,440 MATCHED, 261 AMBIGUOUS, 1,476 NOT_REPORTED.
 - [ ] Part D

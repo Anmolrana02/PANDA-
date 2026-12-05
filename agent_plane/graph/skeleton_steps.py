@@ -36,7 +36,9 @@ __all__ = [
     "ROUTE_PLACEHOLDER",
     "ReportSaver",
     "build_skeleton_report",
+    "location_context",
     "make_skeleton_steps",
+    "office_values",
 ]
 
 # Placeholders until mentor question 3 (one action vocabulary) is answered.
@@ -89,7 +91,7 @@ def _gold_value(columns: Sequence[str], values: Mapping[str, Any]) -> str | None
     return json.dumps(dict(zip(columns, picked, strict=True)), ensure_ascii=False)
 
 
-def _at_location(gold: GoldRecord, index: int) -> dict[str, Any]:
+def office_values(gold: GoldRecord, index: int) -> dict[str, Any]:
     """The values at one location: item `index` of each location column."""
     return {column: gold.values[column][index] for column in LOCATION_COLUMNS}
 
@@ -109,7 +111,7 @@ def _display_address(office: Mapping[str, Any]) -> str:
     return name or f"Location {office[_LOCATION_ID]}"
 
 
-def _location_context(office: Mapping[str, Any]) -> LocationContext:
+def location_context(office: Mapping[str, Any]) -> LocationContext:
     name = _text(office.get("location_name"))
     return LocationContext(
         display_address=_display_address(office),
@@ -146,14 +148,14 @@ def _rows(spec: FieldSpec, gold: GoldRecord) -> tuple[ValidationRow, ...]:
         return (_row(spec, gold.values),)
     rows = []
     for index, location_id in enumerate(gold.location_ids):
-        office = _at_location(gold, index)
+        office = office_values(gold, index)
         rows.append(
             _row(
                 spec,
                 office,
                 location_group_id=location_id,
                 directory_location_id=location_id,
-                location_context=_location_context(office),
+                location_context=location_context(office),
             )
         )
     return tuple(rows)

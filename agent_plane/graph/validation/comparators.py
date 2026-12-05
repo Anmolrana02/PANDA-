@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 from agent_plane.graph.validation.normalizers import (
     Hours,
     clean_text,
+    company_name,
     parse_week_hours,
     parse_weekend_hours,
     phone_digits,
@@ -78,7 +79,6 @@ CREDENTIAL_STOP_WORDS = SPECIALTY_STOP_WORDS | frozenset(  # [default D5]
         "INSTITUTE",
     }
 )
-_COMPANY_ENDINGS = frozenset({"INC", "LLC", "PC", "PLLC", "LLP", "CORP"})
 _NPI_TYPES: Mapping[str, str] = {
     "NPI 1": "I",
     "INDIVIDUAL": "I",
@@ -285,15 +285,8 @@ def _practice_address(gold: str, evidence: str) -> Comparison:
     return _equal(_address_parts(gold), _address_parts(evidence))
 
 
-def _company(text: str) -> str:
-    cleaned = clean_text(text).split()
-    if len(cleaned) > 1 and cleaned[-1] in _COMPANY_ENDINGS:
-        cleaned = cleaned[:-1]
-    return " ".join(cleaned)
-
-
 def _company_name(gold: str, evidence: str) -> Comparison:
-    return _equal(_company(gold), _company(evidence))
+    return _equal(company_name(gold), company_name(evidence))
 
 
 def _phone(gold: str, evidence: str) -> Comparison:
