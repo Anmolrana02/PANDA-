@@ -156,6 +156,8 @@ uv run --env-file .env python -m portal_plane.api            # http://127.0.0.1:
 | `GET /api/v1/providers?q=&limit=` | Gold providers by NPI prefix or part of the name |
 | `POST /api/v1/audits` `{name, npis}` | 201: the audit, batches of 20, cases; the cases are then sent to the case opener |
 | `GET /api/v1/audits`, `GET /api/v1/audits/{id}` | audits newest first; one audit with its batches and cases |
+| `GET /api/v1/batches/{id}` | a batch, its providers in order and how many are fully actioned |
+| `GET /api/v1/cases/{id}/fields` | how the case is going (pending step, failure) and, once its report exists, every finding with its evidence and allowed decisions |
 
 Every error is `{"code": ..., "message": ...}`; NPIs in errors show the last four digits only. The migration also creates
 `validation_reports` if it is missing, and is safe on a database the agent

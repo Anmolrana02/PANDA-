@@ -14,7 +14,7 @@ from fastapi import APIRouter, FastAPI, Request
 from sqlalchemy.exc import SQLAlchemyError
 
 from portal_plane.api.db import Database
-from portal_plane.api.endpoints import audits, providers
+from portal_plane.api.endpoints import audits, batches, cases, providers
 from portal_plane.api.errors import install_error_handlers, store_unavailable
 from portal_plane.api.services.case_opener_client import CaseOpener, HttpCaseOpener
 from portal_plane.api.settings import PortalSettings
@@ -73,6 +73,8 @@ def create_app(
     app.include_router(_health_router(), prefix=API_PREFIX)
     app.include_router(providers.router, prefix=API_PREFIX)
     app.include_router(audits.router, prefix=API_PREFIX)
+    app.include_router(batches.router, prefix=API_PREFIX)
+    app.include_router(cases.router, prefix=API_PREFIX)
     return app
 
 
