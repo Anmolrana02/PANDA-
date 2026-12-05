@@ -408,6 +408,25 @@ For Parts B-D:
     (`gemini-1.5-turbo` gives 404: not available):
     `uv run --env-file .env pytest -m live agent_plane/tests/test_llm_extract.py`
 
+- Part C done (2026-12-05): `adapters/web_common.py` (settings, cache,
+  Firecrawl call, facts-to-evidence table, shared with Part D),
+  `firecrawl_web.py`, `record_web.py`, office dropping, wiring.
+  - C5 changed [Anmol]: only `PROVIDER_WEBSITE` and `GOOGLE_SEARCH` offices are
+    dropped (`OFFICE_DROPPING_SOURCES`). A literal "only CAQH adds offices"
+    would break a spec 04 test that uses NPPES offices; NPPES reports none today.
+  - `record_numbers` moved to `graph/tracing.py`.
+  - Defaults: `provider_name` needs first and last name; evidence
+    `retrieved_at` is the page's fetch time; failures are not cached.
+  - Known limits: a partial address on a page can show as a mismatch; office
+    hours worded unlike our parsers are NOT_COMPARABLE; Gemini reads only the
+    first 30,000 characters of the joined pages.
+  - Fixtures are hand-written from Firecrawl's documented reply shape. `live`
+    scrape of example.com passed.
+  - One real case: the provider's web address was a home page that never names
+    them, so all 23 website fields were NOT_FOUND (route needs_review, score
+    0.7009). In Gold 449 of 458 web addresses are home pages, so Provider
+    Website is likely to give little evidence.
+
 ## Out of scope
 
 - Crawling whole sites; only the listed URLs and the top 5 search results.

@@ -395,3 +395,46 @@ def test_location_level_catalog_has_practice_address() -> None:
     # Guard: matching reads offices from this field's assertions.
     spec = next(f for f in all_fields() if f.name == "practice_address")
     assert spec.level is FieldLevel.LOCATION
+
+
+# --- spec 06 C5: web sources only check Gold offices ---
+
+
+@pytest.mark.parametrize("source", [SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH])
+def test_06c5_an_unmatched_web_office_is_dropped(source: SourceId) -> None:
+    gold = _gold(_gold_office("PL-1", "1 Hoppin St", "02903"))
+    assertions = [
+        *_office("web-1", "1 Hoppin St", "02903", source=source),
+        *_office("web-2", "22 Elm St", "01103", source=source),
+        *_office("web-3", None, "02903", source=source),
+    ]
+
+    result = match_offices(gold, assertions)
+
+    assert [g.group_id for g in result.groups] == ["PL-1"]
+    assert result.dropped_counts() == {source: 2}
+    assert not result.is_dropped(source, "web-1")
+    assert result.group_of(source, "web-1") == "PL-1"
+
+
+def test_06c5_caqh_and_nppes_offices_are_never_dropped() -> None:
+    gold = _gold(_gold_office("PL-1", "1 Hoppin St", "02903"))
+    assertions = [
+        *_office("CAQH-1", "22 Elm St", "01103"),
+        *_office("N-1", "33 Oak St", "01103", source=NPPES),
+    ]
+
+    result = match_offices(gold, assertions)
+
+    assert result.dropped_counts() == {}
+    assert len(result.groups) == 3
+
+
+def test_06c5_a_web_office_that_fits_two_gold_offices_stays_ambiguous() -> None:
+    result = match_offices(
+        _two_at_one_address(),
+        _office("web-1", "593 Eddy St", "02903", source=SourceId.PROVIDER_WEBSITE),
+    )
+
+    assert result.dropped_counts() == {}
+    assert result.assignments[0].candidates

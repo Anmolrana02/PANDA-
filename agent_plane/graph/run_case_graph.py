@@ -24,7 +24,10 @@ from pydantic import BaseModel, ConfigDict
 
 from agent_plane.evs.adapters.base import SourceAdapter
 from agent_plane.evs.adapters.caqh import CaqhAdapter
+from agent_plane.evs.adapters.firecrawl_web import FirecrawlWebAdapter
 from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
+from agent_plane.evs.adapters.web_common import WebSettings
+from agent_plane.evs.llm_extract import GeminiExtractor
 from agent_plane.graph.action.outreach import make_outreach_step
 from agent_plane.graph.checkpointer import open_checkpointer
 from agent_plane.graph.eva.eva_planner import PlannerSettings, make_plan_step
@@ -67,6 +70,8 @@ __all__ = [
 _REPRESENTATION_VAR = "PANDA_REPRESENTATION"
 _VERSION_KEYS = ("gold_version", "trust_matrix_version", "supplement_version")
 _CASE_ID_HEX_BYTES = 6  # 12 hex characters
+_ADAPTER_SOURCES = frozenset({SourceId.CAQH, SourceId.NPPES, SourceId.PROVIDER_WEBSITE})
+_WEB_SOURCES = frozenset({SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH})
 
 
 class RunConfigError(ValueError):
@@ -173,23 +178,34 @@ async def run_case(
 
 
 def build_adapters(
-    enabled_sources: frozenset[SourceId], seed_dir: Path, nppes: NppesSettings
+    enabled_sources: frozenset[SourceId],
+    seed_dir: Path,
+    nppes: NppesSettings,
+    web: WebSettings | None = None,
 ) -> dict[SourceId, SourceAdapter]:
     """One adapter per enabled source. Refuses a source that has no adapter yet."""
-    missing = sorted(s.value for s in enabled_sources if s not in (SourceId.CAQH, SourceId.NPPES))
+    missing = sorted(s.value for s in enabled_sources - _ADAPTER_SOURCES)
     if missing:
         raise ValueError(f"no adapter for enabled sources: {missing}")
+    web_sources = sorted(s.value for s in enabled_sources & _WEB_SOURCES)
+    if web_sources and web is None:
+        raise ValueError(f"enabled web sources need web settings: {web_sources}")
     adapters: dict[SourceId, SourceAdapter] = {}
     if SourceId.CAQH in enabled_sources:
         adapters[SourceId.CAQH] = CaqhAdapter(seed_dir)
     if SourceId.NPPES in enabled_sources:
         adapters[SourceId.NPPES] = NppesAdapter(nppes.base_url, nppes.cache_dir)
+    if SourceId.PROVIDER_WEBSITE in enabled_sources and web is not None:
+        extractor = GeminiExtractor(web.extract.api_key, web.extract.model, web.extract.max_chars)
+        adapters[SourceId.PROVIDER_WEBSITE] = FirecrawlWebAdapter(
+            web.firecrawl_api_key, web.cache_dir, extractor, cache_days=web.cache_days
+        )
     return adapters
 
 
 async def _close_adapters(adapters: Mapping[SourceId, SourceAdapter]) -> None:
     for adapter in adapters.values():
-        if isinstance(adapter, NppesAdapter):
+        if isinstance(adapter, NppesAdapter | FirecrawlWebAdapter):
             await adapter.aclose()
 
 
@@ -255,6 +271,7 @@ def main(
         planner = PlannerSettings.from_env()
         collect = CollectSettings.from_env()
         nppes = NppesSettings.from_env()
+        web = WebSettings.from_env() if planner.enabled_sources & _WEB_SOURCES else None
         request = CaseRequest(
             npi=args.npi,
             case_id=args.case_id or f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}",
@@ -262,7 +279,7 @@ def main(
         )
 
         async def run() -> CaseState:
-            adapters = build_adapters(planner.enabled_sources, args.seed_dir, nppes)
+            adapters = build_adapters(planner.enabled_sources, args.seed_dir, nppes, web)
             try:
                 async with open_saver() as saver, open_store() as store:
                     return await run_case(

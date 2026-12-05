@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 6 - web evidence and knowledge graph (Phase 5 done in code 2026-12-05)
-- Next task for Anmol: spec 06 Part C (website adapter), after the Part B PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 06 Part D (web search adapter), after the Part C PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -77,7 +77,7 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part A: search inputs for the web sources (planner-v2)
 - [x] Part B: Gemini extraction with grounding
-- [ ] Part C: Provider Website adapter (Firecrawl, cache); web offices only check Gold offices
+- [x] Part C: Provider Website adapter (Firecrawl, cache); web offices only check Gold offices
 - [ ] Part D: Google search adapter
 - [ ] Part E: Neo4j loader and queries
 
@@ -123,8 +123,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 04 Part A done - ReasonCode NOT_COMPARABLE + AMBIGUOUS_MATCH (CANNOT_BE_VERIFIED);
-  mentor questions 12-13; "hand-written" notes removed (decision 12). 667 tests pass. Next: Part B.
 - 2026-12-05 Anmol: spec 04 Part B done - normalizers + compare() for 23 fields, 133 tests
   (800 pass); real-data trial counts in the spec. Next: Part C (office matching).
 - 2026-12-05 Anmol: spec 04 Part C done - match_offices() / OfficeMap, 19 tests (819 pass, C7 seed
@@ -144,3 +142,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   NO_SEARCH_INPUT skips (969 tests; seed: website tasks 205 providers, Google 935). Next: Part B.
 - 2026-12-05 Anmol: spec 06 Part B done - llm_extract (Gemini structured output, grounding,
   right_person); google-genai added; 1008 tests pass; live test passed (gemini-3.8-flash). Next: Part C.
+- 2026-12-05 Anmol: spec 06 Part C done - Firecrawl website adapter, web offices only check Gold
+  offices; 1042 tests; real case: home page didn't name the provider. Next: Part D.

@@ -22,6 +22,7 @@ from agent_plane.graph.skeleton_steps import (
     ordered_fields,
 )
 from agent_plane.graph.state import CaseState, move_to
+from agent_plane.graph.tracing import record_numbers
 from agent_plane.graph.validation.comparators import Comparison, ComparisonOutcome, compare
 from agent_plane.graph.validation.normalizers import (
     json_leaves,
@@ -120,12 +121,14 @@ def build_report(state: CaseState, gold: GoldRecord, representation: str) -> Val
     """The schema-7 report for one case, from its Search Plan and Evidence Bundles."""
     if state.search_plan is None:
         raise ValueError("VALIDATE needs a search plan")
-    assertions = tuple(a for bundle in state.evidence_bundles for a in bundle.assertions)
+    assertions = _assertions(state)
+    offices = _offices(gold, assertions)
     case = _Case(
         gold=gold,
         plan=state.search_plan,
-        assertions=assertions,
-        offices=match_offices(gold, [a for a in assertions if a.location_ref is not None]),
+        # A dropped web office is left out of the rows and the sources (spec 06 C5).
+        assertions=tuple(a for a in assertions if not _is_dropped(a, offices)),
+        offices=offices,
         representation=representation,
     )
     return ValidationReport(
@@ -140,11 +143,28 @@ def build_report(state: CaseState, gold: GoldRecord, representation: str) -> Val
     )
 
 
+def _assertions(state: CaseState) -> tuple[EvidenceAssertion, ...]:
+    return tuple(a for bundle in state.evidence_bundles for a in bundle.assertions)
+
+
+def _offices(gold: GoldRecord, assertions: Sequence[EvidenceAssertion]) -> OfficeMap:
+    return match_offices(gold, [a for a in assertions if a.location_ref is not None])
+
+
+def _is_dropped(item: EvidenceAssertion, offices: OfficeMap) -> bool:
+    ref = item.location_ref
+    return ref is not None and offices.is_dropped(item.source_id, office_id_of(ref))
+
+
 def make_validate_step(gold: GoldRecord, representation: str) -> Step:
     """The VALIDATE step for build_case_graph."""
 
     async def validate(state: CaseState) -> dict[str, Any]:
         report = build_report(state, gold, representation)
+        dropped = _offices(gold, _assertions(state)).dropped_counts()
+        if dropped:
+            counts = {f"offices_dropped_{source.value}": n for source, n in dropped.items()}
+            await record_numbers("offices-dropped", counts)
         return {"status": move_to(state, AgentCaseState.VALIDATING), "report": report}
 
     return validate

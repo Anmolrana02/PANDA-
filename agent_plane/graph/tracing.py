@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Self
 
+from langchain_core.runnables import RunnableLambda
 from langchain_core.tracers.langchain import LangChainTracer
 from langsmith import Client
 from pydantic import BaseModel, ConfigDict, SecretStr
@@ -30,6 +31,7 @@ __all__ = [
     "flush_tracer",
     "hide_error_message",
     "make_tracer",
+    "record_numbers",
 ]
 
 logger = logging.getLogger(__name__)
@@ -136,6 +138,15 @@ def case_run_config(
     if tracer is not None:
         config["callbacks"] = [tracer]
     return config
+
+
+async def record_numbers(name: str, numbers: Mapping[str, int]) -> None:
+    """Add a child run to the current trace that holds only these counts, as metadata."""
+
+    async def nothing(_: None) -> None:
+        return None
+
+    await RunnableLambda(nothing, name=name).ainvoke(None, {"metadata": dict(numbers)})
 
 
 def flush_tracer(tracer: LangChainTracer | None) -> None:
