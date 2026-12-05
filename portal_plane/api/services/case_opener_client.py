@@ -159,6 +159,8 @@ class FakeCaseOpener:
     progress_calls: list[str] = field(default_factory=list)
     _by_request: dict[str, str] = field(default_factory=dict)
     _failures: dict[int, str] = field(default_factory=dict)
+    progress_unavailable: bool = False
+    """When True, get_progress fails as if the case opener were down."""
 
     def fail_call(self, number: int, reason: str) -> None:
         """Make the `number`-th open_case call (1-based, counting all calls) fail with `reason`."""
@@ -205,6 +207,8 @@ class FakeCaseOpener:
 
     async def get_progress(self, agent_case_id: str) -> CaseProgress:
         self.progress_calls.append(agent_case_id)
+        if self.progress_unavailable:
+            raise CaseOpenerCallError(SendError.UNAVAILABLE)
         progress = self.cases.get(agent_case_id)
         if progress is None:
             raise CaseOpenerCallError(SendError.OTHER, CaseOpenerErrorCode.NOT_FOUND)

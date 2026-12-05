@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from data_plane.seed.load_seed import load_gold
 from portal_plane.api.deps import get_settings
 from portal_plane.api.schemas import ProviderItem
+from portal_plane.api.services.gold_view import location_count, provider_name, text_or_none
 from portal_plane.api.settings import PortalSettings
 
 __all__ = ["router"]
@@ -17,29 +18,19 @@ DEFAULT_LIMIT = 25
 MAX_LIMIT = 100
 
 
-def _text(value: Any) -> str | None:
-    return value.strip() if isinstance(value, str) and value.strip() not in ("", "null") else None
-
-
-def _name(row: dict[str, Any]) -> str:
-    parts = (_text(row.get(column)) for column in ("first_name", "middle_name", "last_name"))
-    return " ".join(part for part in parts if part)
-
-
 def _item(row: dict[str, Any]) -> ProviderItem:
-    locations = row.get("practice_location_id")
     return ProviderItem(
         npi=str(row["npi"]),
-        name=_name(row),
-        npi_type=_text(row.get("npi_type")),
-        location_count=len(locations) if isinstance(locations, list) else 0,
+        name=provider_name(row),
+        npi_type=text_or_none(row.get("npi_type")),
+        location_count=location_count(row),
     )
 
 
 def _matches(row: dict[str, Any], q: str) -> bool:
     if q.isdigit():
         return str(row["npi"]).startswith(q)
-    return q.casefold() in _name(row).casefold()
+    return q.casefold() in provider_name(row).casefold()
 
 
 @router.get("/providers")

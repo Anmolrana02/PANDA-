@@ -113,6 +113,11 @@ P1-10. **Case header (C1).** Besides `route`, `case_score`, `coverage`, the
 P1-11. **Docker and Azure** are no longer out of scope: they are build steps
       #10 and #11 above (spec 07 Parts D and E). P1 stays unchanged
       otherwise.
+P1-12. **Progress table row 6 (C2)** [Anmol, 2026-12-05, step 5]. The case opener keeps a case
+      DISPATCHING for the whole graph run, so row 6 now reads "dispatch PENDING, or
+      DISPATCHING while the agent state is still CREATED → pending / waiting_for_worker".
+      Otherwise row 7 (worker_on_it, "The agent is working on it", E2E-3) would never show.
+      Test C8 uses DISPATCHING + VALIDATING.
 
 ## Corrections to P2 (review screen)
 
@@ -251,3 +256,15 @@ and Azure, which are now steps #10-#11.
     Components); `/review/[batchId]` in step 7 needs the same.
   - `errorMessage()` in `lib/api.ts` turns any 503 into "The service is not reachable, try again".
   - Home batch chips are plain text; step 7 makes them links to `/review/[batchId]` (P2 B1).
+- Step 5 (P1 Part C) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-case-fields.md`).
+  Notes for later steps:
+  - P1-12 above (row 6) was decided during this step.
+  - `services/field_outcome.py` (P1 D3) is already built and tested (D1-D4); Part D adds only the
+    endpoint that uses it.
+  - The table lives in `services/case_state.py`. An agent case unknown to the case opener → failed,
+    "the case opener has no record of this case". Unreachable, wrong key or other opener errors → 503.
+  - `validation_report_service.latest_actions` (latest per key) and `expert_keys` are ready for
+    Parts D and E.
+  - Gold name helpers moved to `services/gold_view.py` (providers and the batch view use them).
+  - Main's web CI was red after #45: it merged before the typecheck fix landed. The fix
+    (`next typegen` first) is on this branch.
