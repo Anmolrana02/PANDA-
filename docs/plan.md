@@ -5,10 +5,10 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 7 - case opener, Docker and Azure (Phase 6 done in code 2026-12-05)
-- Next task for Anmol: spec 07 Part C (dispatcher), after the Part B PR merges; also the LangSmith real-key trial left from 02e
-- Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
-  common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
+- Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
+- Next task for Anmol: spec 09 step 2 (P2 Part A, Next.js setup); also hand-check the
+  eval providers, then publish the numbers (Phase 8)
+- Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
 
 ## Phases
@@ -103,10 +103,18 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
       (nodes and sources checked with CAQH; LLM calls not yet; traces show no cost)
 - [ ] README with architecture, evaluation numbers and demo steps
 
-### Portal track (<TEAMMATE>, in parallel)
-- [ ] <Postgres models and migrations>
-- [ ] <API: create audit, get case fields, record action>
-- [ ] <Next.js review screen; show "rule from client" vs "rule from PANDA team">
+### Portal (Anmol)   specs: 09-portal-solo.md (wins), P1-portal-api.md, P2-portal-web.md
+- [x] 1. P1 Part A - setup, tables, migrations
+- [ ] 2. P2 Part A - Next.js setup, forwarding route, API client, labels
+- [ ] 3. P1 Part B - providers, create audit, send cases (real case opener client)
+- [ ] 4. P2 Part B - home and new audit
+- [ ] 5. P1 Part C - a case's fields
+- [ ] 6. P1 Part D - take batch, decisions, history, retry
+- [ ] 7. P2 Part C - review workspace
+- [ ] 8. P1 Part E - Finish Batch and Expert Review
+- [ ] 9. P2 Part D - finish batch and Expert Review screen
+- [ ] 10. 07 Part D (api, web) - their images, compose profile `app` complete
+- [ ] 11. 07 Part E (deploy) - first real Azure deploy, smoke.py
 
 ## Cut list (drop from the top if behind)
 
@@ -132,8 +140,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 06 Part E done - Neo4j loader and three queries, 6 local reports loaded.
-  Phase 6 done in code. Next: Phase 7 spec.
 - 2026-12-05 Anmol: spec 07 Part A done - case opener contract, case registry (leases),
   case status from the checkpoint. Next: Part B (case opener API).
 - 2026-12-05 Anmol: spec 07 Part B done - case opener service and HTTP API on port 8100,
@@ -152,3 +158,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   no author details uploaded). Next: Part D (export, demo pass).
 - 2026-12-05 Anmol: spec 08 Part D done - export, demo pass on 5 providers, trace
   source counts, README. Next: hand check, then publish the numbers.
+- 2026-12-05 Anmol: spec 09 step 1 (P1 Part A) done - portal settings, five tables,
+  Alembic 0001, {code, message} errors, /health, python -m portal_plane.api. Next: step 2 (P2 Part A).

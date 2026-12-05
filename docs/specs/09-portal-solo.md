@@ -1,0 +1,222 @@
+# Feature spec: 09 - building the portal solo (P1 + P2, corrected for today's code)
+
+Save as `docs/specs/09-portal-solo.md`.
+Owner: Anmol (the teammate is not building the portal). Status: draft v1
+(2026-12-05 20:20). Checked against main @ c5be823 (specs 04-07 and 08 A-C
+merged).
+
+## What this spec is
+
+The portal is built **exactly as `P1-portal-api.md` and `P2-portal-web.md`
+describe, including Expert Review** [Anmol: full P1 + P2, core + Expert
+Review]. Those two specs were written in the morning, before specs 05-08
+existed in code. This file lists the order to build them in and every place
+where they no longer match the code. **Where this file and P1/P2 disagree,
+this file wins.** When you start a part, give Claude Code P1 or P2 plus this
+file.
+
+## Build order (one branch + PR each)
+
+| # | Part | Needs |
+|---|---|---|
+| 1 | P1 Part A - setup, tables, migrations | - |
+| 2 | P2 Part A - Next.js setup, forwarding route, API client, labels | 1 |
+| 3 | P1 Part B - providers, create audit, send cases (real case opener client) | 1 |
+| 4 | P2 Part B - home and new audit | 2, 3 |
+| 5 | P1 Part C - a case's fields | 3 |
+| 6 | P1 Part D - take batch, decisions, history, retry | 5 |
+| 7 | P2 Part C - review workspace | 4, 6 |
+| 8 | P1 Part E - Finish Batch and Expert Review | 6 |
+| 9 | P2 Part D - finish batch and Expert Review screen | 7, 8 |
+| 10 | 07 Part D (api, web) - their images, compose profile `app` complete | 8, 9 |
+| 11 | 07 Part E (deploy) - first real Azure deploy of all three apps, smoke.py | 10 |
+
+After #9 the whole flow works locally; that is the screenshot for the
+poster. #10-#11 put it in Docker and on Azure.
+
+## Settings and keys
+
+No new paid accounts or API keys.
+
+| Setting | Where | Value |
+|---|---|---|
+| `CASE_OPENER_URL` | portal API | `http://localhost:8100` locally (the case opener's port, spec 07 B5) |
+| `CASE_OPENER_API_KEY` | portal API **and** agent | the **same** value you already put in `.env` for spec 07 |
+| `PANDA_DEMO_REVIEWER` | portal API | e.g. `anmol` |
+| `PANDA_API_URL` | Next.js | `http://localhost:8000` |
+| `DATABASE_URL`, `PANDA_REPRESENTATION` | portal API | already in `.env` |
+
+Tools: Node.js 22 LTS on Windows (for P2). `npm` is enough; no other installs.
+
+---
+
+## Corrections to P1 (portal API)
+
+P1-1. **Owner and prerequisites.** Owner Anmol. Everything P1's "Before you
+      start" table waits for is merged: 02d-1, spec 05 Part A
+      (`get_outcome`, `get_staged_actions`) and spec 07 (case opener). So
+      Part B builds the **real** `HttpCaseOpener` straight away, inside Part
+      B, not as a later last task. `FakeCaseOpener` stays for tests.
+P1-2. **Dependencies (A1).** `fastapi`, `uvicorn` and `httpx` are already in
+      `pyproject.toml`. Add only `sqlalchemy[asyncio]` and `alembic`
+      (approved with this spec).
+P1-3. **Settings (A2).** Add `CASE_OPENER_API_KEY` (SecretStr, required from
+      Part B on, at least 16 characters, never shown in repr/logs/errors).
+      `CASE_OPENER_URL` keeps its name.
+P1-4. **Migration 0001 (A5).** `validation_reports.sql` already contains spec
+      05's four extra columns (route, case_score, coverage, staged_actions),
+      so 0001 running the file creates the full table. The "add a migration
+      when the file changes" rule still holds for later changes. If your
+      local `panda` database already has the table (from the agent runs),
+      0001 is still safe: the file only creates or adds what is missing.
+P1-5. **State moves (F6).** The helper in `common/states.py` is
+      `require_transition` (also `can_transition`, `is_final`). There is no
+      `check_transition`.
+P1-6. **The case opener client (B3), real names** from
+      `common/case_opener_contract.py` (spec 07 Part A, already merged):
+      - open: `POST {CASE_OPENER_URL}/api/v1/cases`, body
+        `OpenCaseRequest(request_id, npi, gold_version)`, header
+        `X-Panda-Key`; 201 or 200 → `OpenCaseResponse.agent_case_id`;
+      - progress: `GET {CASE_OPENER_URL}/api/v1/cases/{agent_case_id}` →
+        `CaseProgress(agent_case_id, agent_state, dispatch_state, attempts,
+        failure_reason, finished_at)`;
+      - errors (`CaseOpenerError.code`) → `send_error` words:
+        | Answer | send_error |
+        |---|---|
+        | 404 NOT_IN_DIRECTORY | "not in directory" |
+        | 409 GOLD_VERSION_CHANGED | "gold version changed" |
+        | 503 TRY_AGAIN, timeout, connection refused | "case opener unavailable" |
+        | 401 UNAUTHORIZED | "case opener key wrong" (a setup mistake: fix `.env`) |
+        | 409 REQUEST_ID_REUSED | "request id reused" (a bug in the portal; should never happen) |
+      - timeout 10 seconds per call; no retries inside the client (the
+        reviewer's Retry button and P1 D6 do that).
+      Extra test for B: an `httpx.MockTransport` case opener answering each
+      code above gives the right `send_error`, and every call carries the
+      header.
+P1-7. **Progress table (C2).** Read `agent_state`, `dispatch_state`,
+      `failure_reason`, `finished_at` from `CaseProgress`. Row 5's
+      "agent CANCELLED" never happens today (spec 07 D8), keep the row
+      anyway; EXHAUSTED is the real failure signal.
+P1-8. **Staged action kinds (C3, C4).** Stored kinds are upper case:
+      `REVIEW`, `VERIFY`, `OUTREACH`, `ESCALATE` (spec 05 `StagedActionKind`).
+      `staged_kind` in the API answer uses these words; each stored item
+      also has `finding_key`, `field`, `location_key`, `reason`.
+P1-9. **Starting the API on Windows (A6).** Add `portal_plane/api/__main__.py`:
+      `python -m portal_plane.api` runs uvicorn on port 8000 inside
+      `common/aio.py: run_async`, because psycopg (used by SQLAlchemy here)
+      refuses Windows' default event loop (same as spec 07 D10). The plain
+      `uvicorn portal_plane.api.main:app` command stays for Mac and
+      containers.
+P1-10. **Case header (C1).** Besides `route`, `case_score`, `coverage`, the
+      fields answer adds `staged_count` (number of findings that need a
+      decision) so the screen can show "5 findings need a decision".
+P1-11. **Docker and Azure** are no longer out of scope: they are build steps
+      #10 and #11 above (spec 07 Parts D and E). P1 stays unchanged
+      otherwise.
+
+## Corrections to P2 (review screen)
+
+P2-1. **Owner** Anmol. Node.js 22 LTS. Part A's `create-next-app` runs inside
+      `portal_plane/web` (the placeholder files listed in architecture.md are
+      replaced by the generated app).
+P2-2. **Route and score on screen (new, Part C).** Above the findings table,
+      a case header: route label, case score (whole percent, or "Not
+      scored"), coverage (whole percent) and "N findings need a decision".
+      Add to `lib/labels.ts`:
+      | Value | Shown as |
+      |---|---|
+      | auto_confirm | Auto-confirmed |
+      | needs_review | Needs review |
+      | provider_outreach | Provider outreach |
+      | escalate | Escalated: low confidence |
+      | fatal | Fatal flaw |
+      | expert | Expert review needed |
+      | REVIEW / VERIFY / OUTREACH / ESCALATE (staged kind) | Review change / Verify value / Contact provider / Escalate |
+      New tests: C12 the header shows "Needs review", "70%", "85%" and
+      "5 findings need a decision" for a mocked answer; C13 an unscored case
+      shows "Not scored".
+P2-3. **Staged kind badge** in each table row that needs a decision, using
+      the labels above (P1-8 upper-case words).
+P2-4. **Docker** is no longer out of scope: `next.config` sets
+      `output: "standalone"` (needed by spec 07 D3's `web.Dockerfile`). Put
+      it in Part A so the image works when step #10 comes.
+P2-5. **CI (A6)** stays: a second job in `ci.yml` with Node 22 running
+      `npm ci`, `npm run check`, `npm run build` in `portal_plane/web`.
+
+## Step #10 - images and local stack (finishes spec 07 Part D)
+
+S10-1. `api.Dockerfile` and `web.Dockerfile` as spec 07 D2/D3 describe.
+S10-2. `docker-compose.yml` profile `app` gains `api` (8000, waits for
+       Postgres healthy) and `web` (3000, `PANDA_API_URL=http://api:8000`);
+       `api` gets `CASE_OPENER_URL=http://agent:8100`.
+S10-3. `images.yml` builds all three images.
+S10-4. Manual check for the PR (the end-to-end test below).
+
+## Step #11 - first Azure deploy (finishes spec 07 Part E)
+
+S11-1. `main.bicep` gets the `api` and `web` container apps as spec 07 E1
+       describes (they were left out while the portal code didn't exist).
+S11-2. Fill `infra/azure/azure.env` (allowed region from Azure Policy,
+       budget email, Postgres password, keys), push to main, wait for the
+       images workflow, run `deploy.ps1`.
+S11-3. `smoke.py --web-url <printed address>` passes; take the "running on
+       Azure" screenshot for the README. Run `down.ps1` when not demoing.
+
+## End-to-end acceptance (after #9 locally, again after #10 in Docker)
+
+| # | Do | See |
+|---|---|---|
+| E2E-1 | Start Postgres, the case opener (`python -m agent_plane.case_opener`), the API (`python -m portal_plane.api`) and `npm run dev`; open http://localhost:3000 | home page, no audits |
+| E2E-2 | New audit with 2 providers from your eval list (`eval-01`, `eval-02`) | audit page with one OPEN batch |
+| E2E-3 | Open the batch | both providers "The agent is working on it", then their findings, without reloading |
+| E2E-4 | Take the batch; Accept one finding, Modify one, Escalate one | each saves; progress moves; history shows the decisions |
+| E2E-5 | Finish batch before deciding everything | the missing findings are listed, clicking one selects it |
+| E2E-6 | Decide the rest; Finish | EXPERT_REVIEW banner with the escalated finding |
+| E2E-7 | Modify the escalated finding; Finish | "This batch is closed" |
+| E2E-8 | Look at the `audit_actions` table | one row per decision, nothing overwritten |
+
+Screenshots of E2E-3, E2E-4 and E2E-6 are the portal pictures for the
+poster.
+
+## Checked facts (2026-12-05, main @ c5be823)
+
+1. `portal_plane/` has only one-line placeholder files; `portal_plane/web`
+   doesn't exist yet.
+2. `common/case_opener_contract.py` has `OpenCaseRequest`,
+   `OpenCaseResponse`, `CaseProgress`, `CaseOpenerErrorCode` (7 codes) and
+   `CaseOpenerError`; the case opener serves `/api/v1/cases` and checks
+   `X-Panda-Key`.
+3. `ReportStore` has `save`, `get`, `list_case_ids`, `get_outcome`,
+   `save_staged_actions`, `get_staged_actions`; staged kinds are upper case.
+4. `common/states.py` exports `require_transition`, `can_transition`,
+   `is_final`, `allowed_moves`; `FindingKey` has `to_str` / `from_str`.
+5. `load_gold`, `seed_dir_from_env` (load_seed.py) and `gold_fingerprint`,
+   `get_gold_record` (directory_store.py) exist.
+6. `common/tests/fixtures/sample_report.json` has 4 entries: degree (1 row),
+   practice_locations (2), phone (2), license_number (1) = 6 findings, as
+   P1's tests expect.
+
+## Out of scope
+
+Same as P1/P2 (login, AI rationale, exports, other screens), except Docker
+and Azure, which are now steps #10-#11.
+
+## Open
+
+- P1's 8 and P2's 4 open defaults still apply.
+- Not decided here: whether the teammate takes any part later. If they do,
+  give them P1/P2 plus this file and a part number from the build order.
+## Progress
+
+- Step 1 (P1 Part A) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-portal-setup.md`).
+  Notes for later steps:
+  - The report store opens on first use (`db.LazyReportStore`), so the API starts and
+    `/health` answers 503 while Postgres is down.
+  - Settings are read in the lifespan, not at import; `create_app(settings)` in tests.
+  - Migrations use a sync engine. `db.upgrade_head(url)` runs them (tests, later Docker).
+    The migration file is `versions/r0001_initial.py` (revision id `0001`).
+  - Migration 0001 reads `data_plane/stores/sql/validation_reports.sql` at run time:
+    step 10's `api.Dockerfile` must copy that file (and `common/`, `data_plane/stores/`).
+  - API tests run the app with `run_async` + `httpx.ASGITransport` and enter the lifespan
+    by hand (Starlette's TestClient uses Windows' Proactor loop, which psycopg refuses).
+  - `CASE_OPENER_URL` and `CASE_OPENER_API_KEY` join `PortalSettings` in Part B.

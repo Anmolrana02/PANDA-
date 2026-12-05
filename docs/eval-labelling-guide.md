@@ -21,8 +21,8 @@ send it back, and skip to step 5 if someone else runs the command.
 
 **To run the command too:**
 
-1. Install Git and [uv](https://docs.astral.sh/uv/), then clone the repository.
-   Until it is merged, use the branch: `git switch feat/08c-run-eval`.
+1. Install Git and [uv](https://docs.astral.sh/uv/), then clone the repository
+   and stay on `main`.
 2. In the repository folder run `uv sync`.
 3. Copy `.env.example` to `.env`. No key is needed for the commands below.
 4. Get these files from Anmol and put them here:
