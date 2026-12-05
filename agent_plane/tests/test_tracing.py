@@ -8,7 +8,7 @@ import json
 import re
 import threading
 import tomllib
-from collections.abc import AsyncGenerator, Callable, Iterator
+from collections.abc import AsyncGenerator, Callable, Iterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,7 +39,7 @@ from common.search_plan import CaseType
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
 from data_plane.seed.load_seed import SUPPLEMENT_PATH
-from data_plane.stores.report_store import SaveResult
+from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 REPO = Path(__file__).parents[2]
 SAMPLE_REPORT = REPO / "common" / "tests" / "fixtures" / "sample_report.json"
@@ -190,8 +190,16 @@ def _run_graph(steps: dict[NodeName, Step], tracer: LangChainTracer) -> None:
 
 
 class FakeStore:
-    async def save(self, report: ValidationReport) -> SaveResult:
+    def __init__(self) -> None:
+        self.staged: dict[str, tuple[dict[str, Any], ...]] = {}
+
+    async def save(
+        self, report: ValidationReport, outcome: CaseOutcome | None = None
+    ) -> SaveResult:
         return SaveResult.SAVED
+
+    async def save_staged_actions(self, case_id: str, actions: Sequence[Mapping[str, Any]]) -> None:
+        self.staged[case_id] = tuple(dict(a) for a in actions)
 
 
 # --- T1-T5: settings and the tracer ---

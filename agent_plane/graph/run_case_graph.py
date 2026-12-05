@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict
 from agent_plane.evs.adapters.base import SourceAdapter
 from agent_plane.evs.adapters.caqh import CaqhAdapter
 from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
+from agent_plane.graph.action.outreach import make_outreach_step
 from agent_plane.graph.checkpointer import open_checkpointer
 from agent_plane.graph.eva.eva_planner import PlannerSettings, make_plan_step
 from agent_plane.graph.eva.evidence_agent import (
@@ -32,8 +33,10 @@ from agent_plane.graph.eva.evidence_agent import (
     CollectSettings,
     make_collect_step,
 )
-from agent_plane.graph.langgraph_flow import build_case_graph
-from agent_plane.graph.skeleton_steps import ReportSaver, make_skeleton_steps
+from agent_plane.graph.langgraph_flow import Step, build_case_graph
+from agent_plane.graph.routing.router import make_route_step
+from agent_plane.graph.scoring.acl_engine import ConfidencePolicy, load_policy
+from agent_plane.graph.scoring.score_step import make_score_step
 from agent_plane.graph.state import CaseState, NodeName
 from agent_plane.graph.tracing import (
     TraceSettings,
@@ -42,6 +45,7 @@ from agent_plane.graph.tracing import (
     make_tracer,
 )
 from agent_plane.graph.validation.validation_agent import make_validate_step
+from agent_plane.ledger.ledger_writer import CaseStore, make_ledger_step
 from common.aio import run_async
 from common.evidence import NonEmptyStr, Npi, SourceId
 from common.search_plan import CaseType
@@ -114,7 +118,7 @@ async def run_case(
     request: CaseRequest,
     *,
     saver: BaseCheckpointSaver[Any],
-    store: ReportSaver,
+    store: CaseStore,
     representation: str,
     enabled_sources: frozenset[SourceId],
     adapters: Mapping[SourceId, SourceAdapter],
@@ -123,20 +127,27 @@ async def run_case(
     trust_path: Path = TRUST_PATH,
     supplement_path: Path = SUPPLEMENT_PATH,
     tracer: LangChainTracer | None = None,
+    policy: ConfidencePolicy | None = None,
 ) -> CaseState:
     """Run, resume or return one case. The caller opens and closes saver, store and tracer.
 
     Every graph call (new case or resume) is traced with `case_run_config`; a
     finished case returned as saved runs nothing, so it makes no trace.
-    PLAN_EVIDENCE is the real planner (spec 03 Part A), COLLECT_EVIDENCE asks
-    the adapters (spec 03 Part D) and VALIDATE compares Gold with the evidence
-    (spec 04 Part D); the other steps are still the skeleton's.
+    All seven steps are real (spec 05 D-5): plan, collect, validate, score,
+    route, write ledger, outreach. `policy` None loads the committed policy file.
     """
     gold = get_gold_record(request.npi, seed_dir)
-    steps = make_skeleton_steps(gold, representation, store)
-    steps[NodeName.PLAN_EVIDENCE] = make_plan_step(enabled_sources, trust_path, supplement_path)
-    steps[NodeName.COLLECT_EVIDENCE] = make_collect_step(adapters, concurrency)
-    steps[NodeName.VALIDATE] = make_validate_step(gold, representation)
+    policy = policy or load_policy()
+    steps: dict[NodeName, Step] = {
+        NodeName.PLAN_EVIDENCE: make_plan_step(enabled_sources, trust_path, supplement_path),
+        NodeName.COLLECT_EVIDENCE: make_collect_step(adapters, concurrency),
+        NodeName.VALIDATE: make_validate_step(gold, representation),
+        NodeName.SCORE: make_score_step(trust_path, supplement_path, policy),
+        NodeName.ROUTE: make_route_step(policy),
+        NodeName.WRITE_LEDGER: make_ledger_step(store),
+        NodeName.OUTREACH: make_outreach_step(store),
+    }
+    version = policy.policy_version
     graph = build_case_graph(steps).compile(checkpointer=saver)
     config: Any = {"configurable": {"thread_id": request.case_id}}
     current = {"gold_version": gold.gold_version, **rule_versions(trust_path, supplement_path)}
@@ -147,7 +158,7 @@ async def run_case(
         if is_final(saved.status):
             return saved
         _check_resumable(saved, request, current)
-        result = await graph.ainvoke(None, _traced(config, saved, representation, tracer))
+        result = await graph.ainvoke(None, _traced(config, saved, representation, tracer, version))
     else:
         start = CaseState(
             case_id=request.case_id,
@@ -157,7 +168,7 @@ async def run_case(
             trust_matrix_version=current["trust_matrix_version"],
             supplement_version=current["supplement_version"],
         )
-        result = await graph.ainvoke(start, _traced(config, start, representation, tracer))
+        result = await graph.ainvoke(start, _traced(config, start, representation, tracer, version))
     return CaseState.model_validate(result)
 
 
@@ -187,20 +198,24 @@ def _traced(
     state: CaseState,
     representation: str,
     tracer: LangChainTracer | None,
+    policy_version: str,
 ) -> Any:
     """The thread config plus the case's run name, tags, metadata and tracer."""
-    return {**case_run_config(state, representation, tracer), **config}
+    return {**case_run_config(state, representation, tracer, policy_version), **config}
 
 
 def _summary(state: CaseState) -> str:
     """One short summary. The NPI shows only its last four digits."""
     report = state.report
+    score = state.case_score
     return "\n".join(
         [
             f"case:    {state.case_id}",
             f"npi:     ...{state.npi[-4:]}",
             f"status:  {state.status}",
             f"route:   {state.route}",
+            f"score:   {score.score if score else None}",
+            f"coverage: {score.coverage if score else None}",
             f"report:  {report.report_id if report else None}",
             f"entries: {len(report.validations) if report else 0}",
         ]
@@ -228,13 +243,14 @@ def main(
     open_saver: Callable[[], AbstractAsyncContextManager[BaseCheckpointSaver[Any]]] = (
         open_checkpointer
     ),
-    open_store: Callable[[], AbstractAsyncContextManager[ReportSaver]] = open_report_store,
+    open_store: Callable[[], AbstractAsyncContextManager[CaseStore]] = open_report_store,
 ) -> int:
     """The command. Prints a summary and returns 0, or prints one error line and returns 1."""
     args = _parse(argv)
     tracer: LangChainTracer | None = None
     try:
         tracer = make_tracer(TraceSettings.from_env())  # before anything is opened
+        policy = load_policy()
         settings = RunSettings.from_env()
         planner = PlannerSettings.from_env()
         collect = CollectSettings.from_env()
@@ -261,6 +277,7 @@ def main(
                         trust_path=args.trust_path,
                         supplement_path=args.supplement_path,
                         tracer=tracer,
+                        policy=policy,
                     )
             finally:
                 await _close_adapters(adapters)

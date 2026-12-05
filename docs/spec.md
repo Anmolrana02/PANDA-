@@ -122,9 +122,24 @@ Read the policy from the trust rules; never hard-code it.
 - Allowed actions per row: `acl_allowed_actions`.
 - Freshness limit per row: `freshness_days`. Human review flag per row:
   `human_review_required`.
-- Case bands from the guide: >= 0.80 auto-confirm (needs minimum coverage of
-  <X>); 0.65-0.79 human review; below 0.65 escalate. Confirm with mentor.
-- Deductions: <list, e.g. duplicated source family, ambiguous location match>.
+- Our numbers live in `agent_plane/graph/scoring/confidence_policy.json`
+  (`policy-v1`, spec 05): bands, thresholds, factor tables, deductions. Never
+  weights or trust scores.
+- A finding is scored when it has a winning source (CONFIRMED, DISCREPANCY,
+  FATAL_FLAW); CANNOT_BE_VERIFIED findings are unscored and count against
+  coverage. Factors: authority = trust score; recency = 1.0 inside
+  `freshness_days`, falling to a floor of 0.5 at twice that, 0.5 with no date;
+  quality = 1.0 STATED / 0.8 TRANSFORMED; reliability = claims support
+  High 1.0 / Medium 0.7 / Low 0.4; corroboration = share of other sources that
+  agree (0.5 with none).
+- Deduction: 0.10 for a tier_3 / tier_3_fatal field whose winner isn't rank 1.
+  A DISCREPANCY on a tier_3_fatal field (npi_type) becomes FATAL_FLAW.
+- Case score = average of the scored findings; coverage = scored findings /
+  findings of planned fields. Bands: high >= 0.80, medium >= 0.65, low below.
+- Routes, first match wins: fatal, expert, provider_outreach, auto_confirm
+  (band high, coverage >= 0.80, no discrepancy), needs_review (high or
+  medium), escalate. Only auto_confirm closes the case; every other route
+  waits for a reviewer with staged actions.
 
 ## 8. Sources (the four in the trust matrix)
 

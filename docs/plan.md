@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 5 - scoring, routing, ledger (Phase 4 done in code 2026-12-05)
-- Next task for Anmol: spec 05-scoring.md Part D (the four real steps and wiring),
-  after the Part C PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: write docs/specs/06-web.md for Phase 6 (web evidence,
+  locations, team-rule fields), after the spec 05 Part D PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -72,7 +72,7 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 - [x] Part A: state (CaseScore, StagedAction, rules 7g-7h) and store (outcome, staged actions)
 - [x] Part B: scoring engine with golden tests
 - [x] Part C: router with guardrails, action staging
-- [ ] Part D: the four real steps, ledger write, terminal state last
+- [x] Part D: the four real steps, ledger write, terminal state last
 
 ### Phase 6 - web evidence, locations, team-rule fields (days 10-12, Anmol)   spec: 06-web.md
 - [ ] Firecrawl adapter with LLM extraction; cache scraped pages
@@ -123,8 +123,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 03 Part B done - evs/adapters/base.py (EvidenceRequest, SourceAdapter,
-  SourceUnavailable, field_text, bundles) + CaqhAdapter; real run matches fact 1. 611 tests pass. Next: Part C.
 - 2026-12-05 Anmol: spec 03 Part C done - NppesAdapter (httpx, retries 1 s/3 s, cache, C5 table),
   record_nppes tool (made-up values + leftover check); 4 fixtures recorded. 641 tests pass. Next: Part D.
 - 2026-12-05 Anmol: spec 03 Part D done - retrieve_core + collect step (semaphore, plan order,
@@ -144,3 +142,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   case score) + confidence_policy.json (919 tests; B12 seed: 832 MEDIUM, 168 no score). Next: Part C.
 - 2026-12-05 Anmol: spec 05 Part C done - router (Route, choose_route D8, terminal_status) +
   action_staging (stage_actions D9), 25 tests (944 pass). Next: Part D (steps and wiring).
+- 2026-12-05 Anmol: spec 05 Part D done - SCORE/ROUTE/WRITE_LEDGER/OUTREACH real, run_case uses all
+  7 real steps (957 tests; D8 seed 20 cases: 10 needs_review, 8 provider_outreach, 2 escalate,
+  avg 0.7008). Phase 5 done in code. Next: Phase 6 spec.

@@ -40,6 +40,7 @@ __all__ = [
     "PlannerSettings",
     "RuleVersionMismatch",
     "build_search_plan",
+    "check_rule_versions",
     "make_plan_step",
 ]
 
@@ -246,7 +247,7 @@ def make_plan_step(
     """The async PLAN_EVIDENCE step: check the pinned rule versions, then build the plan."""
 
     async def plan_evidence(state: CaseState) -> dict[str, Any]:
-        _check_versions(state, rule_versions(trust_path, supplement_path))
+        check_rule_versions(state, rule_versions(trust_path, supplement_path))
         rules = load_active_rules(trust_path, supplement_path)
         plan = build_search_plan(state, rules, enabled_sources)
         return {"status": move_to(state, AgentCaseState.PLANNED), "search_plan": plan}
@@ -254,7 +255,8 @@ def make_plan_step(
     return plan_evidence
 
 
-def _check_versions(state: CaseState, current: Mapping[str, str]) -> None:
+def check_rule_versions(state: CaseState, current: Mapping[str, str]) -> None:
+    """RuleVersionMismatch unless the rule files are the versions the case pinned."""
     for key in _VERSION_KEYS:
         pinned = getattr(state, key)
         if pinned != current[key]:

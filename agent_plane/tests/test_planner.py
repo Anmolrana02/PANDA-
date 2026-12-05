@@ -1,5 +1,6 @@
 """Tests for the planner (spec 03-evidence Part A): trust rules -> Search Plan."""
 
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ from data_plane.seed.load_seed import (
     load_active_rules,
     rule_versions,
 )
-from data_plane.stores.report_store import SaveResult
+from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 FIXTURE_TRUST = Path(__file__).parent / "fixtures" / "rules_planner" / "trust.csv"
 GOLD_MINI = Path(__file__).parents[2] / "data_plane" / "tests" / "fixtures" / "gold_mini"
@@ -284,8 +285,16 @@ def test_a13_real_rules_all_29_fields() -> None:
 
 
 class _Store:
-    async def save(self, report: ValidationReport) -> SaveResult:
+    def __init__(self) -> None:
+        self.staged: dict[str, tuple[dict[str, Any], ...]] = {}
+
+    async def save(
+        self, report: ValidationReport, outcome: CaseOutcome | None = None
+    ) -> SaveResult:
         return SaveResult.SAVED
+
+    async def save_staged_actions(self, case_id: str, actions: Sequence[Mapping[str, Any]]) -> None:
+        self.staged[case_id] = tuple(dict(a) for a in actions)
 
 
 def test_a14_run_case_saves_the_planners_plan() -> None:

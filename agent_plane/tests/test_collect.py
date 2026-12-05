@@ -1,6 +1,6 @@
 """Tests for the collect step (spec 03-evidence Part D): retrieve_core and evidence_agent."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +29,7 @@ from common.search_plan import CaseType, SearchPlan, SourceTask, TaskOrigin, tas
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
 from data_plane.seed.load_seed import SUPPLEMENT_PATH, load_active_rules, rule_versions
-from data_plane.stores.report_store import SaveResult
+from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 TESTS = Path(__file__).parent
 TRUST = TESTS / "fixtures" / "rules_planner" / "trust.csv"
@@ -113,8 +113,16 @@ def _keys(bundles: tuple[EvidenceBundle, ...]) -> list[tuple[SourceId, DataGroup
 
 
 class _Store:
-    async def save(self, report: ValidationReport) -> SaveResult:
+    def __init__(self) -> None:
+        self.staged: dict[str, tuple[dict[str, Any], ...]] = {}
+
+    async def save(
+        self, report: ValidationReport, outcome: CaseOutcome | None = None
+    ) -> SaveResult:
         return SaveResult.SAVED
+
+    async def save_staged_actions(self, case_id: str, actions: Sequence[Mapping[str, Any]]) -> None:
+        self.staged[case_id] = tuple(dict(a) for a in actions)
 
 
 # --- D1-D3: the step ---
