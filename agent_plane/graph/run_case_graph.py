@@ -53,7 +53,7 @@ from agent_plane.ledger.ledger_writer import CaseStore, make_ledger_step
 from common.aio import run_async
 from common.evidence import NonEmptyStr, Npi, SourceId
 from common.search_plan import CaseType
-from common.states import is_final
+from common.states import AgentCaseState, is_final
 from data_plane.seed.load_seed import SEED_DIR, SUPPLEMENT_PATH, TRUST_PATH, rule_versions
 from data_plane.stores.directory_store import get_gold_record
 from data_plane.stores.report_store import open_report_store
@@ -175,6 +175,16 @@ async def run_case(
         )
         result = await graph.ainvoke(start, _traced(config, start, representation, tracer, version))
     return CaseState.model_validate(result)
+
+
+async def read_case_status(saver: BaseCheckpointSaver[Any], case_id: str) -> AgentCaseState | None:
+    """The status in the case's last checkpoint, or None when there is none (spec 07 A4)."""
+    saved = await saver.aget_tuple({"configurable": {"thread_id": case_id}})
+    if saved is None:
+        return None
+    value = saved.checkpoint["channel_values"].get("status")
+    # Postgres gives the status back as plain text; a new thread may not hold one yet.
+    return AgentCaseState.CREATED if value is None else AgentCaseState(value)
 
 
 def build_adapters(

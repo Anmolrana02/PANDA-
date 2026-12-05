@@ -181,8 +181,9 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 6 - web evidence and knowledge graph (docs/specs/06-web.md). Parts A-E are
-done in code; next: Phase 7 (needs docs/specs/07-infra.md first).
+Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Part A is done
+in code; next: Part B (case opener API). Phase 6 (docs/specs/06-web.md) is done
+in code.
 Phase 5 (docs/specs/05-scoring.md, Parts A-D) is done in code: all seven graph
 steps are real. Phase 4 (docs/specs/04-validation.md) is done in code. Phase 2 closes
 when the teammate reads a report from their API.

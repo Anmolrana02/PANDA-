@@ -5,8 +5,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 6 done in code 2026-12-05 (web evidence and knowledge graph); next is 7
-- Next task for Anmol: write the Phase 7 spec (07-infra.md), after the Part E PR merges; also the LangSmith real-key trial left from 02e
+- Phase: 7 - case opener, Docker and Azure (Phase 6 done in code 2026-12-05)
+- Next task for Anmol: spec 07 Part B (case opener API), after the Part A PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -82,9 +82,12 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part E: Neo4j loader and queries
 
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
-- [ ] Case opener and dispatcher
-- [ ] Service Bus between graph and EVS
-- [ ] Deploy to Azure
+- [x] Part A: shared contract, case registry, case status
+- [ ] Part B: case opener service and HTTP API
+- [ ] Part C: dispatcher, shared runtime, evidence transport seam
+- [ ] Part D: Docker images and the full local stack
+- [ ] Part E: Azure deploy
+- [ ] Part F (later): Service Bus between graph and EVS
 
 ### Phase 8 - hardening and demo (day 15, both)
 - [ ] End-to-end test on 5 providers
@@ -123,8 +126,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 04 Part D done - VALIDATE writes real findings (847 tests; D13 seed: 11,161
-  CONFIRMED / 10,947 DISCREPANCY / 48,794 CANNOT_BE_VERIFIED rows). Phase 4 done in code. Next: spec 05.
 - 2026-12-05 Anmol: spec 05 Part A done - CaseScore/StagedAction + rules 7g-7h, 4 new report columns,
   store outcome + staged actions (874 tests). DB needs the SQL file re-run. Next: Part B (scoring).
 - 2026-12-05 Anmol: spec 05 Part B done - acl_engine (5 factors, deduction, fatal flag, actions,
@@ -144,3 +145,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   5-provider trial: search finds values, no route changed. Next: Part E (Neo4j).
 - 2026-12-05 Anmol: spec 06 Part E done - Neo4j loader and three queries, 6 local reports loaded.
   Phase 6 done in code. Next: Phase 7 spec.
+- 2026-12-05 Anmol: spec 07 Part A done - case opener contract, case registry (leases),
+  case status from the checkpoint. Next: Part B (case opener API).
