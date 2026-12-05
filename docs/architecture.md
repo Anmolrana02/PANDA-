@@ -104,6 +104,7 @@ panda/
 │   ├── validation_report.py            # schema-7 report
 │   ├── finding_key.py                  # (field_name, representation, location_key)
 │   ├── aio.py                          # run_async: Windows-safe event loop (spec 02c)
+│   ├── case_opener_contract.py         # portal <-> case opener messages (spec 07)
 │   └── tests/
 │       ├── fixtures/                   # header-only files + sample_report.json
 │       └── test_contracts.py
@@ -205,6 +206,8 @@ panda/
 │   │   ├── directory_store.py          # Gold record + trust rules
 │   │   ├── report_store.py             # validation reports
 │   │   ├── sql/validation_reports.sql  # the reports table (shared; teammate's migration runs it)
+│   │   ├── case_registry.py            # opened cases and their leases (spec 07)
+│   │   ├── sql/agent_cases.sql         # its table, in panda_checkpoints
 │   │   ├── cosmos_store.py             # agent case state
 │   │   └── service_bus.py              # send and receive messages
 │   ├── kg/                             # Neo4j
