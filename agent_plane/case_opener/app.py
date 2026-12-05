@@ -21,6 +21,7 @@ from fastapi.telemetry import TelemetryConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel, ConfigDict, SecretStr
 
+from agent_plane.case_opener.dispatcher import DispatcherHost
 from agent_plane.case_opener.service import CaseOpenerFailure, CaseOpenerService
 from agent_plane.graph.checkpointer import (
     CheckpointConfigError,
@@ -135,8 +136,12 @@ def create_app(
     *,
     registry: CaseRegistry,
     saver: BaseCheckpointSaver[Any],
+    dispatcher: DispatcherHost | None = None,
 ) -> FastAPI:
-    """The app on an open registry and checkpointer (see `open_services`)."""
+    """The app on an open registry and checkpointer (see `open_services`).
+
+    A dispatcher, when given, runs for as long as the app does.
+    """
 
     async def read_status(case_id: str) -> AgentCaseState | None:
         return await read_case_status(saver, case_id)
@@ -144,14 +149,25 @@ def create_app(
     service = CaseOpenerService(
         registry, settings.seed_dir, settings.trust_path, settings.supplement_path, read_status
     )
-    app = FastAPI(title="PANDA case opener", telemetry=_NO_TELEMETRY)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        if dispatcher is not None:
+            await dispatcher.start()
+        try:
+            yield
+        finally:
+            if dispatcher is not None:
+                await dispatcher.stop()
+
+    app = FastAPI(title="PANDA case opener", telemetry=_NO_TELEMETRY, lifespan=lifespan)
     _add_error_handling(app)
     app.include_router(_case_routes(service, settings.api_key))
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         await registry.get("health-check")  # a down database answers 503
-        return {"status": "ok", "dispatcher": "off"}
+        return {"status": "ok", "dispatcher": dispatcher.state if dispatcher else "off"}
 
     return app
 

@@ -84,7 +84,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
 - [x] Part A: shared contract, case registry, case status
 - [x] Part B: case opener service and HTTP API
-- [ ] Part C: dispatcher, shared runtime, evidence transport seam
+- [x] Part C: dispatcher, shared runtime, evidence transport seam
 - [ ] Part D: Docker images and the full local stack
 - [ ] Part E: Azure deploy
 - [ ] Part F (later): Service Bus between graph and EVS
@@ -126,8 +126,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 05 Part B done - acl_engine (5 factors, deduction, fatal flag, actions,
-  case score) + confidence_policy.json (919 tests; B12 seed: 832 MEDIUM, 168 no score). Next: Part C.
 - 2026-12-05 Anmol: spec 05 Part C done - router (Route, choose_route D8, terminal_status) +
   action_staging (stage_actions D9), 25 tests (944 pass). Next: Part D (steps and wiring).
 - 2026-12-05 Anmol: spec 05 Part D done - SCORE/ROUTE/WRITE_LEDGER/OUTREACH real, run_case uses all
@@ -147,3 +145,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   case status from the checkpoint. Next: Part B (case opener API).
 - 2026-12-05 Anmol: spec 07 Part B done - case opener service and HTTP API on port 8100,
   fastapi + uvicorn. Next: Part C (dispatcher).
+- 2026-12-05 Anmol: spec 07 Part C done - dispatcher (leases, retries), shared runtime,
+  evidence transport seam; 1177 tests; local trial open -> DONE. Next: Part D (Docker).

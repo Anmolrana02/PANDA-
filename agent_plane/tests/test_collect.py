@@ -11,6 +11,7 @@ from agent_plane.evs.adapters.base import EvidenceRequest, SourceAdapter, Source
 from agent_plane.evs.adapters.caqh import CaqhAdapter
 from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
 from agent_plane.evs.retrieve_core import retrieve
+from agent_plane.evs.transport import InProcessTransport
 from agent_plane.graph.checkpointer import make_serializer
 from agent_plane.graph.eva.eva_planner import build_search_plan
 from agent_plane.graph.eva.evidence_agent import (
@@ -109,7 +110,7 @@ async def _call(step: Step, state: CaseState) -> dict[str, Any]:
 def _collect(
     state: CaseState, adapters: Mapping[SourceId, SourceAdapter], concurrency: int = 4
 ) -> dict[str, Any]:
-    return run_async(_call(make_collect_step(adapters, concurrency), state))
+    return run_async(_call(make_collect_step(InProcessTransport(adapters), concurrency), state))
 
 
 def _keys(bundles: tuple[EvidenceBundle, ...]) -> list[tuple[SourceId, DataGroup]]:
@@ -331,7 +332,7 @@ def test_d8_bad_concurrency_is_refused(raw: str) -> None:
 
 def test_d8_the_step_refuses_concurrency_below_1() -> None:
     with pytest.raises(ValueError) as err:
-        make_collect_step({CAQH: FakeAdapter(CAQH)}, 0)
+        make_collect_step(InProcessTransport({CAQH: FakeAdapter(CAQH)}), 0)
     assert str(err.value) == "concurrency must be 1 or more"
 
 

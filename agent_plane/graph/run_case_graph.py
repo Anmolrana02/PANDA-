@@ -29,12 +29,12 @@ from agent_plane.evs.adapters.google_search import WebSearchAdapter
 from agent_plane.evs.adapters.nppes import NppesAdapter, NppesSettings
 from agent_plane.evs.adapters.web_common import WebAdapter, WebSettings
 from agent_plane.evs.llm_extract import GeminiExtractor
+from agent_plane.evs.transport import InProcessTransport
 from agent_plane.graph.action.outreach import make_outreach_step
 from agent_plane.graph.checkpointer import open_checkpointer
-from agent_plane.graph.eva.eva_planner import PlannerSettings, make_plan_step
+from agent_plane.graph.eva.eva_planner import make_plan_step
 from agent_plane.graph.eva.evidence_agent import (
     DEFAULT_CONCURRENCY,
-    CollectSettings,
     make_collect_step,
 )
 from agent_plane.graph.langgraph_flow import Step, build_case_graph
@@ -43,10 +43,7 @@ from agent_plane.graph.scoring.acl_engine import ConfidencePolicy, load_policy
 from agent_plane.graph.scoring.score_step import make_score_step
 from agent_plane.graph.state import CaseState, NodeName
 from agent_plane.graph.tracing import (
-    TraceSettings,
     case_run_config,
-    flush_tracer,
-    make_tracer,
 )
 from agent_plane.graph.validation.validation_agent import make_validate_step
 from agent_plane.ledger.ledger_writer import CaseStore, make_ledger_step
@@ -157,7 +154,7 @@ async def run_case(
     policy = policy or load_policy()
     steps: dict[NodeName, Step] = {
         NodeName.PLAN_EVIDENCE: make_plan_step(enabled_sources, trust_path, supplement_path, gold),
-        NodeName.COLLECT_EVIDENCE: make_collect_step(adapters, concurrency),
+        NodeName.COLLECT_EVIDENCE: make_collect_step(InProcessTransport(adapters), concurrency),
         NodeName.VALIDATE: make_validate_step(gold, representation),
         NodeName.SCORE: make_score_step(trust_path, supplement_path, policy),
         NodeName.ROUTE: make_route_step(policy),
@@ -197,6 +194,11 @@ async def read_case_status(saver: BaseCheckpointSaver[Any], case_id: str) -> Age
     value = saved.checkpoint["channel_values"].get("status")
     # Postgres gives the status back as plain text; a new thread may not hold one yet.
     return AgentCaseState.CREATED if value is None else AgentCaseState(value)
+
+
+def uses_web(enabled_sources: frozenset[SourceId]) -> bool:
+    """True if any enabled source needs the web settings."""
+    return bool(enabled_sources & _WEB_SOURCES)
 
 
 def build_adapters(
@@ -241,7 +243,7 @@ def _web_adapters(
     }
 
 
-async def _close_adapters(adapters: Mapping[SourceId, SourceAdapter]) -> None:
+async def close_adapters(adapters: Mapping[SourceId, SourceAdapter]) -> None:
     for adapter in adapters.values():
         if isinstance(adapter, NppesAdapter | WebAdapter):
             await adapter.aclose()
@@ -303,16 +305,10 @@ def main(
     open_store: Callable[[], AbstractAsyncContextManager[CaseStore]] = open_report_store,
 ) -> int:
     """The command. Prints a summary and returns 0, or prints one error line and returns 1."""
+    from agent_plane.graph.runtime import open_runtime  # it imports this module
+
     args = _parse(argv)
-    tracer: LangChainTracer | None = None
     try:
-        tracer = make_tracer(TraceSettings.from_env())  # before anything is opened
-        policy = load_policy()
-        settings = RunSettings.from_env()
-        planner = PlannerSettings.from_env()
-        collect = CollectSettings.from_env()
-        nppes = NppesSettings.from_env()
-        web = WebSettings.from_env() if planner.enabled_sources & _WEB_SOURCES else None
         request = CaseRequest(
             npi=args.npi,
             case_id=args.case_id or new_case_id(),
@@ -320,32 +316,19 @@ def main(
         )
 
         async def run() -> CaseState:
-            adapters = build_adapters(planner.enabled_sources, args.seed_dir, nppes, web)
-            try:
-                async with open_saver() as saver, open_store() as store:
-                    return await run_case(
-                        request,
-                        saver=saver,
-                        store=store,
-                        representation=settings.representation,
-                        enabled_sources=planner.enabled_sources,
-                        adapters=adapters,
-                        concurrency=collect.concurrency,
-                        seed_dir=args.seed_dir,
-                        trust_path=args.trust_path,
-                        supplement_path=args.supplement_path,
-                        tracer=tracer,
-                        policy=policy,
-                    )
-            finally:
-                await _close_adapters(adapters)
+            async with open_runtime(
+                open_saver=open_saver,
+                open_store=open_store,
+                seed_dir=args.seed_dir,
+                trust_path=args.trust_path,
+                supplement_path=args.supplement_path,
+            ) as runtime:
+                return await runtime.run(request)
 
         state = run_async(run())
     except Exception as exc:  # noqa: BLE001 - spec C4: any error becomes one "error:" line
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    finally:
-        flush_tracer(tracer)
     print(_summary(state))
     return 0
 
