@@ -39,3 +39,20 @@ In Excel, save as **CSV UTF-8**. Find typing mistakes at any time with:
 ```
 uv run python -m agent_plane.eval.labels
 ```
+
+## Run the evaluation
+
+```
+uv run --env-file .env python -m agent_plane.eval.run_eval --offline
+```
+
+- `--offline` makes no LangSmith call. Without it, the run becomes an experiment
+  on the `panda-eval` dataset: eval ids, finding keys, statuses and numbers only.
+- Sources default to `caqh,nppes` (no credits). Add web evidence with
+  `--sources caqh,nppes,provider_website,google_search`; that spends Firecrawl and
+  Gemini credits. Pages are reused (`--cache-days`), Gemini is asked every time.
+- `--count 20` once 20 providers are checked.
+- The numbers are printed and saved in `.cache/panda/eval/`. If any case fails
+  there are no numbers.
+
+Step-by-step guide for a person checking the sheet: `docs/eval-labelling-guide.md`.

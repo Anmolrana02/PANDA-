@@ -258,6 +258,16 @@ The "first 10" numbers in the new results line up with today's.
   - Score gap uses answered findings with a score.
   - `EvalResult.everyone` holds all providers (`all` is a Python word).
 
+- Part C done (2026-12-05): `agent_plane/eval/run_eval.py`.
+  - D8 corrected: a re-run reuses Firecrawl pages and searches only. Gemini is
+    called again (its answers can differ) and so is NPPES (free).
+  - Sources default to `caqh,nppes`.
+  - LangSmith's runner puts the last commit's author name and email on every
+    experiment; this is switched off for our runs.
+  - Run inputs, outputs and error messages are always hidden. Offline runs queue
+    nothing for upload.
+  - A failed case means no numbers and no result file.
+
 ## Checked facts (2026-12-05)
 
 1. `validation.csv` (the client's sample reports) can't serve as labels:
