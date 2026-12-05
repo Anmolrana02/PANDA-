@@ -350,7 +350,7 @@ def test_b12_every_real_provider_scores_validly() -> None:
             supplement_version=versions["supplement_version"],
             status=AgentCaseState.RETRIEVING,
         )
-        plan = build_search_plan(state, rules, frozenset({CAQH, NPPES}))
+        plan = build_search_plan(state, rules, frozenset({CAQH, NPPES}), gold)
         bundles = []
         for task in plan.tasks:
             request = EvidenceRequest(

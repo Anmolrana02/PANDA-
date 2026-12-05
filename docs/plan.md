@@ -5,9 +5,9 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 5 - scoring, routing, ledger (Phase 4 done in code 2026-12-05)
-- Next task for Anmol: write docs/specs/06-web.md for Phase 6 (web evidence,
-  locations, team-rule fields), after the spec 05 Part D PR merges; also the LangSmith real-key trial left from 02e
+- Phase: 6 - web evidence and knowledge graph (Phase 5 done in code 2026-12-05)
+- Next task for Anmol: spec 06 Part B (Gemini extraction), after the Part A PR
+  merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -75,11 +75,12 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 - [x] Part D: the four real steps, ledger write, terminal state last
 
 ### Phase 6 - web evidence, locations, team-rule fields (days 10-12, Anmol)   spec: 06-web.md
-- [ ] Firecrawl adapter with LLM extraction; cache scraped pages
-- [ ] Google search adapter
-- [ ] Location reconciliation, by-location fields
-- [ ] Normalizers and comparators for the 11 TEAM_RULE fields (hours parser first)
-- [ ] Neo4j loader and queries
+Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
+- [x] Part A: search inputs for the web sources (planner-v2)
+- [ ] Part B: Gemini extraction with grounding
+- [ ] Part C: Provider Website adapter (Firecrawl, cache); web offices only check Gold offices
+- [ ] Part D: Google search adapter
+- [ ] Part E: Neo4j loader and queries
 
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
 - [ ] Case opener and dispatcher
@@ -145,3 +146,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 - 2026-12-05 Anmol: spec 05 Part D done - SCORE/ROUTE/WRITE_LEDGER/OUTREACH real, run_case uses all
   7 real steps (957 tests; D8 seed 20 cases: 10 needs_review, 8 provider_outreach, 2 escalate,
   avg 0.7008). Phase 5 done in code. Next: Phase 6 spec.
+- 2026-12-05 Anmol: spec 06 Part A done - planner-v2, search params for all four sources (D12),
+  NO_SEARCH_INPUT skips (969 tests; seed: website tasks 205 providers, Google 935). Next: Part B.

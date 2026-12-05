@@ -39,6 +39,7 @@ from data_plane.seed.load_seed import (
     load_gold,
     rule_versions,
 )
+from data_plane.stores.directory_store import GoldRecord
 
 CAQH_MINI = Path(__file__).parent / "fixtures" / "caqh_mini"
 PROVIDER_1 = "1000000101"  # 2 offices, office_languages with 3 items
@@ -298,7 +299,8 @@ def test_b9_every_real_gold_provider_gives_valid_bundles() -> None:
             trust_matrix_version=versions["trust_matrix_version"],
             supplement_version=versions["supplement_version"],
         )
-        plan = build_search_plan(state, rules, frozenset({SourceId.CAQH}))
+        gold = GoldRecord(npi=row["npi"], gold_version="gold-sha256-000000000000", values=row)
+        plan = build_search_plan(state, rules, frozenset({SourceId.CAQH}), gold)
         for task in plan.tasks:
             request = EvidenceRequest(
                 case_id=state.case_id,

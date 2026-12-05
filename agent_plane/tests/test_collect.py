@@ -29,6 +29,7 @@ from common.search_plan import CaseType, SearchPlan, SourceTask, TaskOrigin, tas
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
 from data_plane.seed.load_seed import SUPPLEMENT_PATH, load_active_rules, rule_versions
+from data_plane.stores.directory_store import get_gold_record
 from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 TESTS = Path(__file__).parent
@@ -59,7 +60,10 @@ def _planned(fields: tuple[str, ...] = ("degree", "provider_name", "phone")) -> 
         supplement_version=versions["supplement_version"],
     )
     plan = build_search_plan(
-        state, load_active_rules(TRUST, SUPPLEMENT_PATH), frozenset({CAQH, NPPES})
+        state,
+        load_active_rules(TRUST, SUPPLEMENT_PATH),
+        frozenset({CAQH, NPPES}),
+        get_gold_record(NPI, seed_dir=GOLD_MINI),
     )
     return _with_plan(state, plan)
 

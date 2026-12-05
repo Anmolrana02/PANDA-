@@ -1,5 +1,6 @@
 """Tests for the planner (spec 03-evidence Part A): trust rules -> Search Plan."""
 
+import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -35,12 +36,15 @@ from data_plane.seed.load_seed import (
     load_active_rules,
     rule_versions,
 )
+from data_plane.stores.directory_store import LOCATION_COLUMNS, GoldRecord, get_gold_record
 from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 FIXTURE_TRUST = Path(__file__).parent / "fixtures" / "rules_planner" / "trust.csv"
 GOLD_MINI = Path(__file__).parents[2] / "data_plane" / "tests" / "fixtures" / "gold_mini"
 NPI = "1000000101"
 CAQH_NPPES = frozenset({SourceId.CAQH, SourceId.NPPES})
+ALL_SOURCES = frozenset(SourceId)
+WEBSITE, GOOGLE = SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH
 VAR = "PANDA_ENABLED_SOURCES"
 
 _ID = DataGroup.IDENTITY
@@ -70,8 +74,28 @@ def _rules() -> list[dict[str, Any]]:
     return load_active_rules(FIXTURE_TRUST, SUPPLEMENT_PATH)
 
 
-def _plan(fields: tuple[str, ...], enabled: frozenset[SourceId] = CAQH_NPPES) -> SearchPlan:
-    return build_search_plan(_state(fields), _rules(), enabled)
+def _gold(*, web: Sequence[str | None] | None = None, **changes: Any) -> GoldRecord:
+    """gold_mini's first provider. `changes` replaces columns (a location column gets the
+    value at every office); `web` gives one web address per office."""
+    record = get_gold_record(NPI, seed_dir=GOLD_MINI)
+    values = dict(record.values)
+    if web is not None:
+        for column in LOCATION_COLUMNS:
+            values[column] = [values[column][0]] * len(web)
+        values["practice_location_id"] = [f"PL-{i}" for i in range(len(web))]
+        values["web_address"] = list(web)
+    offices = len(values["practice_location_id"])
+    for column, value in changes.items():
+        values[column] = [value] * offices if column in LOCATION_COLUMNS else value
+    return GoldRecord(npi=NPI, gold_version=record.gold_version, values=values)
+
+
+def _plan(
+    fields: tuple[str, ...],
+    enabled: frozenset[SourceId] = CAQH_NPPES,
+    gold: GoldRecord | None = None,
+) -> SearchPlan:
+    return build_search_plan(_state(fields), _rules(), enabled, gold or _gold())
 
 
 async def _call(step: Step, state: CaseState) -> dict[str, Any]:
@@ -94,7 +118,7 @@ def test_a1_enabled_sources_must_be_set(env: dict[str, str]) -> None:
 def test_a2_names_are_read_with_spaces_ignored() -> None:
     settings = PlannerSettings.from_env({VAR: "caqh, nppes"})
     assert settings.enabled_sources == CAQH_NPPES
-    assert SEARCH_INPUT_SOURCES == CAQH_NPPES
+    assert SEARCH_INPUT_SOURCES == ALL_SOURCES
 
 
 def test_a3_unknown_name_lists_the_valid_values() -> None:
@@ -111,12 +135,9 @@ def test_a3_repeated_name_is_refused() -> None:
     assert str(err.value) == f"{VAR}: source listed more than once: caqh"
 
 
-def test_a3_source_without_search_inputs_mentions_phase_6() -> None:
-    with pytest.raises(PlannerConfigError) as err:
-        PlannerSettings.from_env({VAR: "caqh,provider_website"})
-    assert str(err.value) == (
-        f"{VAR}: provider_website has no search inputs yet (they come in Phase 6)"
-    )
+def test_a3_all_four_sources_may_be_enabled() -> None:
+    settings = PlannerSettings.from_env({VAR: "caqh,nppes,provider_website,google_search"})
+    assert settings.enabled_sources == ALL_SOURCES
 
 
 # --- A4-A10: build_search_plan ---
@@ -182,7 +203,7 @@ def test_a9_same_inputs_give_an_equal_plan() -> None:
     first, second = _plan(fields), _plan(fields)
 
     assert first == second
-    assert first.plan_version == PLANNER_VERSION == "planner-v1"
+    assert first.plan_version == PLANNER_VERSION == "planner-v2"
     state = _state(fields)
     assert first.requested_fields == fields
     assert (first.case_id, first.npi, first.case_type) == (state.case_id, NPI, state.case_type)
@@ -200,7 +221,7 @@ def test_a10_different_scores_for_one_field_are_refused() -> None:
     ]
 
     with pytest.raises(ValueError) as err:
-        build_search_plan(_state(("provider_name",)), rules, CAQH_NPPES)
+        build_search_plan(_state(("provider_name",)), rules, CAQH_NPPES, _gold())
     assert str(err.value) == "provider_name: caqh gives different trust scores for its trust names"
 
 
@@ -209,7 +230,7 @@ def test_a10_unknown_source_system_is_refused() -> None:
     rules = [*_rules(), {**degree, "source_system": "Fax"}]
 
     with pytest.raises(ValueError) as err:
-        build_search_plan(_state(("degree",)), rules, CAQH_NPPES)
+        build_search_plan(_state(("degree",)), rules, CAQH_NPPES, _gold())
     assert str(err.value) == "unknown source_system in trust rules: 'Fax'"
 
 
@@ -220,7 +241,7 @@ def test_a10_missing_trust_score_is_refused() -> None:
     ]
 
     with pytest.raises(ValueError) as err:
-        build_search_plan(_state(("degree",)), rules, CAQH_NPPES)
+        build_search_plan(_state(("degree",)), rules, CAQH_NPPES, _gold())
     assert str(err.value) == "degree: caqh trust_score is not a number: None"
 
 
@@ -229,17 +250,17 @@ def test_a10_missing_trust_score_is_refused() -> None:
 
 def test_a11_the_step_plans_the_case() -> None:
     state = _state(("degree", "provider_name", "phone"))
-    step = make_plan_step(CAQH_NPPES, FIXTURE_TRUST, SUPPLEMENT_PATH)
+    step = make_plan_step(CAQH_NPPES, FIXTURE_TRUST, SUPPLEMENT_PATH, _gold())
 
     result = run_async(_call(step, state))
 
     assert result["status"] is AgentCaseState.PLANNED
-    assert result["search_plan"] == build_search_plan(state, _rules(), CAQH_NPPES)
+    assert result["search_plan"] == build_search_plan(state, _rules(), CAQH_NPPES, _gold())
 
 
 def test_a12_a_changed_rule_version_is_refused() -> None:
     state = _state(("degree",), trust_matrix_version="client-some-other-version")
-    step = make_plan_step(CAQH_NPPES, FIXTURE_TRUST, SUPPLEMENT_PATH)
+    step = make_plan_step(CAQH_NPPES, FIXTURE_TRUST, SUPPLEMENT_PATH, _gold())
 
     with pytest.raises(RuleVersionMismatch) as err:
         run_async(_call(step, state))
@@ -258,7 +279,9 @@ def test_a13_real_rules_all_29_fields() -> None:
     fields = tuple(spec.name for spec in all_fields())
     state = _state(fields, trust_path=TRUST_PATH)
 
-    plan = build_search_plan(state, load_active_rules(TRUST_PATH, SUPPLEMENT_PATH), CAQH_NPPES)
+    plan = build_search_plan(
+        state, load_active_rules(TRUST_PATH, SUPPLEMENT_PATH), CAQH_NPPES, _gold()
+    )
 
     sizes = [(task.task_id, len(task.fields)) for task in plan.tasks]
     assert sizes == [("caqh:identity", 10), ("nppes:identity", 5), ("caqh:location", 13)]
@@ -313,5 +336,131 @@ def test_a14_run_case_saves_the_planners_plan() -> None:
     )
 
     assert final.status is AgentCaseState.HITL_PENDING
-    assert final.search_plan == build_search_plan(final, _rules(), CAQH_NPPES)
+    assert final.search_plan == build_search_plan(final, _rules(), CAQH_NPPES, _gold())
     assert final.search_plan.tasks
+
+
+# --- spec 06 Part A: search inputs for the web sources ---
+
+
+def _params(plan: SearchPlan, source: SourceId, group: DataGroup) -> dict[str, str]:
+    return dict(plan.task(source, group).search_params)
+
+
+def _skips(plan: SearchPlan, source: SourceId) -> list[tuple[DataGroup, SkipReason]]:
+    return [(s.data_group, s.reason) for s in plan.skipped_sources if s.source_id is source]
+
+
+def test_06a1_website_params_come_from_gold() -> None:
+    plan = _plan(("degree",), ALL_SOURCES)
+
+    assert _params(plan, WEBSITE, _ID) == {
+        "urls": '["https://clinic.example.org"]',
+        "provider_name": "Jamie Example",
+        "last_name": "Example",
+    }
+
+
+def test_06a2_urls_are_cleaned_deduplicated_and_at_most_three() -> None:
+    gold = _gold(
+        web=[
+            " WWW.Clinic.Example.org/ ",
+            "https://www.clinic.example.org",
+            "not a url",
+            "nodot",
+            "ftp://files.example.org",
+            None,
+            "http://Other.Example.org/Team/",
+            "third.example.org",
+            "fourth.example.org",
+        ]
+    )
+
+    plan = _plan(("degree",), ALL_SOURCES, gold)
+
+    assert json.loads(_params(plan, WEBSITE, _ID)["urls"]) == [
+        "https://www.clinic.example.org",
+        "http://other.example.org/Team",
+        "https://third.example.org",
+    ]
+
+
+def test_06a3_no_web_address_skips_the_website_once_per_group() -> None:
+    plan = _plan(("degree", "practice_organization"), ALL_SOURCES, _gold(web_address=None))
+
+    assert _skips(plan, WEBSITE) == [
+        (_ID, SkipReason.NO_SEARCH_INPUT),
+        (_LOC, SkipReason.NO_SEARCH_INPUT),
+    ]
+    assert all(task.source_id is not WEBSITE for task in plan.tasks)
+    assert plan.unplanned_fields == ()  # CAQH and Google still serve them
+
+
+def test_06a3_a_field_left_with_no_source_is_unplanned() -> None:
+    plan = _plan(("practice_organization",), frozenset({WEBSITE}), _gold(web_address=None))
+
+    assert plan.tasks == ()
+    assert _unplanned(plan) == {"practice_organization": UnplannedReason.NO_ALLOWED_SOURCE}
+    assert (_LOC, SkipReason.NO_SEARCH_INPUT) in _skips(plan, WEBSITE)
+
+
+def test_06a3_no_last_name_skips_the_website() -> None:
+    plan = _plan(("degree",), ALL_SOURCES, _gold(last_name=None))
+
+    assert _skips(plan, WEBSITE) == [(_ID, SkipReason.NO_SEARCH_INPUT)]
+
+
+def test_06a4_google_params_come_from_gold() -> None:
+    plan = _plan(("phone",), ALL_SOURCES)
+
+    assert _params(plan, GOOGLE, _LOC) == {
+        "query": "Jamie Example MD Springfield MA",
+        "provider_name": "Jamie Example",
+        "last_name": "Example",
+        "zips": '["01103"]',
+        "cities": '["Springfield"]',
+    }
+
+
+def test_06a4_a_missing_degree_or_state_is_left_out_of_the_query() -> None:
+    plan = _plan(("phone",), ALL_SOURCES, _gold(degree=None, provider_state=None))
+
+    assert _params(plan, GOOGLE, _LOC)["query"] == "Jamie Example Springfield"
+
+
+@pytest.mark.parametrize("column", ["first_name", "last_name", "provider_city"])
+def test_06a4_google_needs_first_name_last_name_and_city(column: str) -> None:
+    plan = _plan(("phone",), ALL_SOURCES, _gold(**{column: None}))
+
+    assert _skips(plan, GOOGLE) == [(_LOC, SkipReason.NO_SEARCH_INPUT)]
+    assert all(task.source_id is not GOOGLE for task in plan.tasks)
+
+
+def test_06a5_caqh_and_nppes_params_are_still_only_the_npi() -> None:
+    plan = _plan(("degree", "phone"), ALL_SOURCES)
+
+    for task in plan.tasks:
+        if task.source_id in CAQH_NPPES:
+            assert dict(task.search_params) == {"npi": NPI}
+
+
+@pytest.mark.seed
+@pytest.mark.skipif(not (SEED_DIR / TRUST_FILE).is_file(), reason=f"seed CSV absent: {TRUST_FILE}")
+def test_06a6_real_rules_with_all_four_sources_make_seven_tasks() -> None:
+    fields = tuple(spec.name for spec in all_fields())
+    state = _state(fields, trust_path=TRUST_PATH)
+    rules = load_active_rules(TRUST_PATH, SUPPLEMENT_PATH)
+
+    plan = build_search_plan(state, rules, ALL_SOURCES, _gold())
+
+    assert [task.task_id for task in plan.tasks] == [
+        "caqh:identity",
+        "nppes:identity",
+        "provider_website:identity",
+        "google_search:identity",
+        "caqh:location",
+        "provider_website:location",
+        "google_search:location",
+    ]
+    assert "practice_organization" not in _unplanned(plan)
+    assert plan.tasks_for_field("practice_organization")

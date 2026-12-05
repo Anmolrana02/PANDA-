@@ -1,22 +1,27 @@
 """Node 1, plan evidence: reads the trust rules and builds the Search Plan for the case.
 
-Spec: docs/specs/03-evidence.md Part A. Every choice (which source, which
-field, which trust weight) comes from the rule files: the client's trust.csv
-plus our supplement, merged by load_active_rules. build_search_plan is pure;
-only the step reads files. The plan holds no Gold values.
+Spec: docs/specs/03-evidence.md Part A, docs/specs/06-web.md Part A. Every
+choice (which source, which field, which trust weight) comes from the rule
+files: the client's trust.csv plus our supplement, merged by load_active_rules.
+build_search_plan is pure; only the step reads files. CAQH and NPPES tasks
+carry only the NPI. The web tasks also carry the few Gold values their adapters
+need to search and to check they have the right person (spec 06 D12).
 """
 
+import json
 import os
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Self
+from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict
 
 from agent_plane.graph.langgraph_flow import Step
 from agent_plane.graph.state import CaseState, move_to
+from agent_plane.graph.validation.normalizers import zip5
 from common.evidence import DataGroup, SourceId
 from common.field_catalog import Coverage, FieldLevel, FieldSpec, get_field
 from common.search_plan import (
@@ -31,9 +36,11 @@ from common.search_plan import (
 )
 from common.states import AgentCaseState
 from data_plane.seed.load_seed import load_active_rules, rule_versions
+from data_plane.stores.directory_store import GoldRecord
 
 __all__ = [
     "ENABLED_SOURCES_VAR",
+    "MAX_WEBSITE_URLS",
     "PLANNER_VERSION",
     "SEARCH_INPUT_SOURCES",
     "PlannerConfigError",
@@ -44,11 +51,14 @@ __all__ = [
     "make_plan_step",
 ]
 
-PLANNER_VERSION = "planner-v1"
+PLANNER_VERSION = "planner-v2"
 """Written into every plan. Raise it by hand when the planning rules change."""
 
-SEARCH_INPUT_SOURCES: frozenset[SourceId] = frozenset({SourceId.CAQH, SourceId.NPPES})
-"""Sources the planner can give search inputs to (the NPI). Website and Google: Phase 6."""
+SEARCH_INPUT_SOURCES: frozenset[SourceId] = frozenset(SourceId)
+"""Sources the planner can give search inputs to."""
+
+MAX_WEBSITE_URLS = 3
+"""Spec 06 D5: at most this many of the provider's web addresses per case."""
 
 ENABLED_SOURCES_VAR = "PANDA_ENABLED_SOURCES"
 
@@ -69,6 +79,7 @@ _VERSION_KEYS = ("trust_matrix_version", "supplement_version")
 
 _Pair = tuple[SourceId, DataGroup]
 Rule = Mapping[str, Any]
+_Params = Mapping[SourceId, Mapping[str, str] | None]
 
 
 class PlannerConfigError(ValueError):
@@ -99,7 +110,7 @@ class PlannerSettings(BaseModel):
 
 
 def _parse_sources(names: list[str]) -> list[SourceId]:
-    """Turn the names into SourceIds: known, not repeated, and with search inputs."""
+    """Turn the names into SourceIds: known and not repeated."""
     valid = [source.value for source in SourceId]
     for name in names:
         if name not in valid:
@@ -111,32 +122,106 @@ def _parse_sources(names: list[str]) -> list[SourceId]:
         raise PlannerConfigError(
             f"{ENABLED_SOURCES_VAR}: source listed more than once: {', '.join(repeated)}"
         )
-    sources = [SourceId(name) for name in names]
-    for source in sources:
-        if source not in SEARCH_INPUT_SOURCES:
-            raise PlannerConfigError(
-                f"{ENABLED_SOURCES_VAR}: {source.value} has no search inputs yet "
-                "(they come in Phase 6)"
-            )
-    return sources
+    return [SourceId(name) for name in names]
+
+
+# --- search inputs (spec 06 Part A) ---
+
+
+def _search_params(npi: str, gold: GoldRecord) -> _Params:
+    """Each source's search params; None when Gold lacks what the source needs."""
+    return {
+        SourceId.CAQH: {"npi": npi},
+        SourceId.NPPES: {"npi": npi},
+        SourceId.PROVIDER_WEBSITE: _website_params(gold),
+        SourceId.GOOGLE_SEARCH: _google_params(gold),
+    }
+
+
+def _website_params(gold: GoldRecord) -> dict[str, str] | None:
+    """The cleaned web addresses and the name; None without a URL or a last name (D11)."""
+    urls = _website_urls(gold.values["web_address"])
+    last = _value(gold.values["last_name"])
+    if not urls or not last:
+        return None
+    return {"urls": json.dumps(urls), **_name_params(gold, last)}
+
+
+def _google_params(gold: GoldRecord) -> dict[str, str] | None:
+    """The query (D6) and the right-person facts (D11); None without name or city."""
+    first, last = _value(gold.values["first_name"]), _value(gold.values["last_name"])
+    cities = gold.values["provider_city"]
+    city = _value(cities[0])
+    if not (first and last and city):
+        return None
+    degree, state = _value(gold.values["degree"]), _value(gold.values["provider_state"][0])
+    zips = (zip5(_value(code)) for code in gold.values["provider_zip"])
+    return {
+        "query": " ".join(part for part in (first, last, degree, city, state) if part),
+        **_name_params(gold, last),
+        "zips": json.dumps(_unique(code for code in zips if code)),
+        "cities": json.dumps(_unique(_value(item) for item in cities)),
+    }
+
+
+def _name_params(gold: GoldRecord, last: str) -> dict[str, str]:
+    first = _value(gold.values["first_name"])
+    return {"provider_name": " ".join(p for p in (first, last) if p), "last_name": last}
+
+
+def _website_urls(addresses: Iterable[Any]) -> list[str]:
+    """The usable, different web addresses in Gold order, at most MAX_WEBSITE_URLS."""
+    urls = _unique(_clean_url(_value(address)) or "" for address in addresses)
+    return urls[:MAX_WEBSITE_URLS]
+
+
+def _clean_url(text: str) -> str | None:
+    """An http(s) URL: https added when no scheme, host lower-cased, no trailing slash.
+
+    None for text that is not a web address (spaces, no dot in the host, other scheme).
+    """
+    if not text or any(char.isspace() for char in text):
+        return None
+    try:
+        parts = urlsplit(text if "://" in text else f"https://{text}")
+    except ValueError:
+        return None
+    host = parts.netloc.lower()
+    if parts.scheme.lower() not in ("http", "https") or "." not in host:
+        return None
+    path = parts.path.rstrip("/")
+    return urlunsplit((parts.scheme.lower(), host, path, parts.query, ""))
+
+
+def _value(value: Any) -> str:
+    return "" if value is None else str(value).strip()
+
+
+def _unique(items: Iterable[str]) -> list[str]:
+    """The non-empty items, first appearance only, in order."""
+    return list(dict.fromkeys(item for item in items if item))
 
 
 # --- the plan ---
 
 
 def build_search_plan(
-    state: CaseState, rules: Sequence[Rule], enabled_sources: frozenset[SourceId]
+    state: CaseState,
+    rules: Sequence[Rule],
+    enabled_sources: frozenset[SourceId],
+    gold: GoldRecord,
 ) -> SearchPlan:
     """The Search Plan for one case. Pure: no file, network or database access."""
-    no_inputs = sorted(source.value for source in enabled_sources - SEARCH_INPUT_SOURCES)
-    if no_inputs:
-        raise ValueError(f"no search inputs yet for enabled sources: {no_inputs}")
+    if gold.npi != state.npi:
+        raise ValueError("the Gold record is for a different npi")
+    params = _search_params(state.npi, gold)
+    usable = frozenset(s for s in enabled_sources if params[s] is not None)
     weights: dict[_Pair, dict[str, float]] = {}
-    skipped: set[_Pair] = set()
+    skipped: dict[_Pair, SkipReason] = {}
     unplanned: list[UnplannedField] = []
     for name in state.requested_fields:
         spec = get_field(name)
-        reason = _plan_field(spec, rules, enabled_sources, weights, skipped)
+        reason = _plan_field(spec, rules, enabled_sources, usable, weights, skipped)
         if reason is not None:
             unplanned.append(UnplannedField(field_name=name, reason=reason))
     return SearchPlan(
@@ -148,9 +233,9 @@ def build_search_plan(
         supplement_version=state.supplement_version,
         plan_version=PLANNER_VERSION,
         requested_fields=state.requested_fields,
-        tasks=tuple(_task(pair, weights[pair], state.npi) for pair in _ordered(weights)),
+        tasks=tuple(_task(pair, weights[pair], params) for pair in _ordered(weights)),
         skipped_sources=tuple(
-            SkippedSource(source_id=source, data_group=group, reason=SkipReason.NOT_ALLOWED)
+            SkippedSource(source_id=source, data_group=group, reason=skipped[(source, group)])
             for source, group in _ordered(skipped)
         ),
         unplanned_fields=tuple(unplanned),
@@ -161,8 +246,9 @@ def _plan_field(
     spec: FieldSpec,
     rules: Sequence[Rule],
     enabled_sources: frozenset[SourceId],
+    usable: frozenset[SourceId],
     weights: dict[_Pair, dict[str, float]],
-    skipped: set[_Pair],
+    skipped: dict[_Pair, SkipReason],
 ) -> UnplannedReason | None:
     """Add one field to its tasks (or skipped sources). Returns why it is unplanned, if so."""
     if spec.coverage is Coverage.PENDING_MENTOR:
@@ -172,11 +258,13 @@ def _plan_field(
         return UnplannedReason.NO_TRUST_ROWS
     group = _GROUP_BY_LEVEL[spec.level]
     for source, score in scores.items():
-        if source in enabled_sources:
+        if source in usable:
             weights.setdefault((source, group), {})[spec.name] = score
+        elif source in enabled_sources:
+            skipped[(source, group)] = SkipReason.NO_SEARCH_INPUT
         else:
-            skipped.add((source, group))
-    if not enabled_sources & scores.keys():
+            skipped[(source, group)] = SkipReason.NOT_ALLOWED
+    if not usable & scores.keys():
         return UnplannedReason.NO_ALLOWED_SOURCE
     return None
 
@@ -218,22 +306,25 @@ def _score(field_name: str, source: SourceId, value: object) -> float:
     raise ValueError(f"{field_name}: {source.value} trust_score is not a number: {value!r}")
 
 
-def _ordered(pairs: Mapping[_Pair, object] | set[_Pair]) -> list[_Pair]:
+def _ordered(pairs: Mapping[_Pair, object]) -> list[_Pair]:
     """Group first (IDENTITY, LOCATION), then source (CAQH, NPPES, Website, Google)."""
     return sorted(
         pairs, key=lambda pair: (_GROUP_ORDER.index(pair[1]), _SOURCE_ORDER.index(pair[0]))
     )
 
 
-def _task(pair: _Pair, weights: dict[str, float], npi: str) -> SourceTask:
+def _task(pair: _Pair, weights: dict[str, float], params: _Params) -> SourceTask:
     source, group = pair
+    search_params = params[source]
+    if search_params is None:
+        raise ValueError(f"{source.value}: a task without search inputs")
     return SourceTask(
         task_id=task_id_for(source, group),
         source_id=source,
         data_group=group,
         fields=tuple(weights),
         trust_weights=weights,
-        search_params={"npi": npi},
+        search_params=search_params,
         origin=TaskOrigin.TRUST_MATRIX,
     )
 
@@ -242,14 +333,17 @@ def _task(pair: _Pair, weights: dict[str, float], npi: str) -> SourceTask:
 
 
 def make_plan_step(
-    enabled_sources: frozenset[SourceId], trust_path: Path, supplement_path: Path
+    enabled_sources: frozenset[SourceId],
+    trust_path: Path,
+    supplement_path: Path,
+    gold: GoldRecord,
 ) -> Step:
     """The async PLAN_EVIDENCE step: check the pinned rule versions, then build the plan."""
 
     async def plan_evidence(state: CaseState) -> dict[str, Any]:
         check_rule_versions(state, rule_versions(trust_path, supplement_path))
         rules = load_active_rules(trust_path, supplement_path)
-        plan = build_search_plan(state, rules, enabled_sources)
+        plan = build_search_plan(state, rules, enabled_sources, gold)
         return {"status": move_to(state, AgentCaseState.PLANNED), "search_plan": plan}
 
     return plan_evidence

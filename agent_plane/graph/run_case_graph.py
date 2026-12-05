@@ -139,7 +139,7 @@ async def run_case(
     gold = get_gold_record(request.npi, seed_dir)
     policy = policy or load_policy()
     steps: dict[NodeName, Step] = {
-        NodeName.PLAN_EVIDENCE: make_plan_step(enabled_sources, trust_path, supplement_path),
+        NodeName.PLAN_EVIDENCE: make_plan_step(enabled_sources, trust_path, supplement_path, gold),
         NodeName.COLLECT_EVIDENCE: make_collect_step(adapters, concurrency),
         NodeName.VALIDATE: make_validate_step(gold, representation),
         NodeName.SCORE: make_score_step(trust_path, supplement_path, policy),

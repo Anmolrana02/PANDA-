@@ -246,7 +246,7 @@ def test_c7_real_providers_about_half_of_caqh_offices_match() -> None:
             trust_matrix_version=versions["trust_matrix_version"],
             supplement_version=versions["supplement_version"],
         )
-        plan = build_search_plan(state, rules, frozenset({CAQH}))
+        plan = build_search_plan(state, rules, frozenset({CAQH}), gold)
         assertions: list[EvidenceAssertion] = []
         for task in plan.tasks:
             if task.data_group is not DataGroup.LOCATION:
