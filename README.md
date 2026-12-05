@@ -79,6 +79,22 @@ Evidence sources are called in the same process for now (decision 006): "only
 EVS talks to the internet" is true in the code, not yet enforced by the
 network. It listens on this machine only unless `--host` says otherwise.
 
+### Running the agent in Docker (spec 07 Part D)
+
+```
+docker compose --profile app up -d --build   # databases + the agent on :8100
+docker compose logs -f agent
+docker compose --profile app stop agent
+```
+
+`docker compose up -d` still starts only the databases. The agent reads `.env`;
+inside compose the database addresses, seed folder and cache folder are set for
+it. The client CSVs are mounted read-only from `data_plane/seed` and are never
+part of the image. With your usual `.env`, pending cases call the real sources.
+
+The portal API and review screen have no images yet: they come with that code.
+Every push to `main` publishes `ghcr.io/anmolrana02/panda-agent`.
+
 ### Web sources (spec 06, decision 005)
 
 Add `provider_website` and/or `google_search` to `PANDA_ENABLED_SOURCES` and set
