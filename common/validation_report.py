@@ -87,6 +87,8 @@ class ReasonCode(StrEnum):
     NOT_REPORTED_FOR_LOCATION = "NOT_REPORTED_FOR_LOCATION"
     NOT_CORROBORATED = "NOT_CORROBORATED"
     NO_SOURCE_RULE = "NO_SOURCE_RULE"  # PENDING_MENTOR fields only (rule 20)
+    NOT_COMPARABLE = "NOT_COMPARABLE"  # Gold and the sources use words that can't be compared
+    AMBIGUOUS_MATCH = "AMBIGUOUS_MATCH"  # the source's value can't be tied to one office
 
 
 _R = ReasonCode
@@ -103,6 +105,8 @@ ALLOWED_REASONS: Mapping[ValidationStatus, frozenset[ReasonCode]] = MappingProxy
                 _R.NOT_REPORTED_FOR_LOCATION,
                 _R.NOT_CORROBORATED,
                 _R.NO_SOURCE_RULE,
+                _R.NOT_COMPARABLE,  # spec 04 Part A
+                _R.AMBIGUOUS_MATCH,  # spec 04 Part A
             }
         ),
         # A safety flag: any reason, except NO_SOURCE_RULE (only with CANNOT_BE_VERIFIED).

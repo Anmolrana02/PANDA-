@@ -125,13 +125,13 @@ panda/
 │   │   ├── validation/
 │   │   │   ├── validation_agent.py     # compare Gold with evidence
 │   │   │   ├── office_audit.py         # location reconciliation
-│   │   │   ├── normalizers.py          # hand-written
-│   │   │   └── comparators.py          # hand-written
+│   │   │   ├── normalizers.py
+│   │   │   └── comparators.py
 │   │   ├── scoring/
-│   │   │   ├── acl_engine.py           # hand-written: weights come from the trust rules
+│   │   │   ├── acl_engine.py           # weights come from the trust rules
 │   │   │   └── confidence_policy.json  # case bands and deductions only
 │   │   ├── routing/
-│   │   │   └── router.py               # hand-written: score -> next action
+│   │   │   └── router.py               # score -> next action
 │   │   └── action/
 │   │       ├── action_staging.py       # turn findings into review tasks
 │   │       └── outreach.py             # reviewer task, email, terminal state
@@ -231,8 +231,8 @@ panda/
   tree to keep it readable.
 - File names follow the mentor's guide where it names them (`eva_planner.py`,
   `acl_engine.py`, `BatchCaseWorkspace.tsx`). The rest can be renamed.
-- The four files marked hand-written are core logic written by the owner;
-  Claude Code proposes an approach and tests for them but does not write them.
+- Claude Code writes all files, core logic included (spec 04 decision 12);
+  core logic follows its feature spec, tests first.
 - Only code in `agent_plane/evs/` may call the internet. Validation, scoring
   and routing never use LLM output. LangSmith's SDK sends traces on its own;
   inputs and outputs are hidden.

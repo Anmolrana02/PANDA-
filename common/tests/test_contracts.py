@@ -58,6 +58,7 @@ from common.states import (
     require_transition,
 )
 from common.validation_report import (
+    ALLOWED_REASONS,
     ConflictRef,
     ReasonCode,
     ValidationEntry,
@@ -1952,3 +1953,44 @@ def test_rp_sample_fixture_is_made_up() -> None:
     assert ADDR in {
         row.location_group_id for row in _load(_sample()).validations[2].validation_rows
     }
+
+
+# --- spec 04 Part A: NOT_COMPARABLE and AMBIGUOUS_MATCH ---
+
+_ADDR_ROW = 1  # the sample's practice_locations addr: row, CANNOT_BE_VERIFIED
+
+
+@pytest.mark.parametrize("reason", ["NOT_COMPARABLE", "AMBIGUOUS_MATCH"])
+def test_04a_new_reasons_valid_with_cannot_be_verified(reason: str) -> None:
+    data = _sample()
+    row = _row(data, LOCATIONS, _ADDR_ROW)
+    assert row["validation_status"] == "CANNOT_BE_VERIFIED"
+    row["reason_code"] = reason
+
+    report = _load(data)
+
+    assert report.validations[LOCATIONS].validation_rows[_ADDR_ROW].reason_code == reason
+
+
+def test_04b_confirmed_with_not_comparable_refused() -> None:
+    data = _sample()
+    _row(data, DEGREE, 0)["reason_code"] = "NOT_COMPARABLE"
+    with pytest.raises(ValidationError, match="reason NOT_COMPARABLE is not allowed for CONFIRMED"):
+        _load(data)
+
+
+def test_04c_discrepancy_with_ambiguous_match_refused() -> None:
+    data = _sample()
+    assert _row(data, PHONE, 0)["validation_status"] == "DISCREPANCY"
+    _row(data, PHONE, 0)["reason_code"] = "AMBIGUOUS_MATCH"
+    with pytest.raises(
+        ValidationError, match="reason AMBIGUOUS_MATCH is not allowed for DISCREPANCY"
+    ):
+        _load(data)
+
+
+def test_04d_new_reasons_only_with_cannot_be_verified() -> None:
+    new = {ReasonCode("NOT_COMPARABLE"), ReasonCode("AMBIGUOUS_MATCH")}
+    assert new <= ALLOWED_REASONS[ValidationStatus.CANNOT_BE_VERIFIED]
+    assert not new & ALLOWED_REASONS[ValidationStatus.CONFIRMED]
+    assert not new & ALLOWED_REASONS[ValidationStatus.DISCREPANCY]

@@ -218,3 +218,9 @@ Plan, bundle and report all carry `trust_matrix_version` and
     (spec 02d-2).
 11. Is 'HPHC' the right representation name for our reports, and are there
     others? (Setting `PANDA_REPRESENTATION`, spec 02d-2.)
+12. Gold's `degree` holds licences (LICSW, LMHC...) where CAQH holds degrees
+    (MSW, MA...). May they be compared, or is there a licence-to-degree list? For
+    now: equal after cleanup = confirmed, different = CANNOT_BE_VERIFIED /
+    NOT_COMPARABLE (spec 04 decision 1).
+13. CAQH `npi_type` is "Individual" or "Both". What does "Both" mean? For now it
+    is NOT_COMPARABLE (spec 04 decision 3).
