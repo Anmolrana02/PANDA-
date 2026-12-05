@@ -22,6 +22,7 @@ from agent_plane.graph.validation.normalizers import (
     zip5,
 )
 from common.evidence import AssertionStatus, EvidenceAssertion, LocationRef, SourceId
+from common.finding_key import REPORTED_ONLY_PREFIX
 from common.validation_report import LocationContext
 from data_plane.stores.directory_store import GoldRecord
 
@@ -32,9 +33,9 @@ __all__ = [
     "OfficeMap",
     "OfficeStatus",
     "match_offices",
+    "office_id_of",
 ]
 
-REPORTED_ONLY_PREFIX = "addr:"
 _ADDRESS_FIELD = "practice_address"
 _LINE1, _ZIP = "provider_address_line_1", "provider_zip"
 _NAME = "location_name"
@@ -131,6 +132,11 @@ def _gold_offices(gold: GoldRecord) -> list[_GoldOffice]:
     return offices
 
 
+def office_id_of(ref: LocationRef) -> str:
+    """A source office's id: the source's own, else its display address (Part C default 2)."""
+    return ref.practice_location_id or ref.display_address
+
+
 def _source_offices(assertions: Iterable[EvidenceAssertion]) -> list[_SourceOffice]:
     """Each source office once, in first-seen order, with its FOUND practice_address (C1)."""
     offices: dict[tuple[SourceId, str], _SourceOffice] = {}
@@ -138,7 +144,7 @@ def _source_offices(assertions: Iterable[EvidenceAssertion]) -> list[_SourceOffi
         ref = assertion.location_ref
         if ref is None:
             continue
-        office_id = ref.practice_location_id or ref.display_address  # plan default 2
+        office_id = office_id_of(ref)
         office = offices.setdefault(
             (assertion.source_id, office_id), _SourceOffice(assertion.source_id, office_id, ref)
         )

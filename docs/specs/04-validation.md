@@ -412,4 +412,21 @@ NPPES adapter.
   Real-data run (CAQH only, counts only): 2,867 distinct CAQH offices: 1,556 matched
   to a Gold office, 881 reported-only, 213 ambiguous between Gold offices, 217 with no
   usable address. Gold groups: 1,440 MATCHED, 261 AMBIGUOUS, 1,476 NOT_REPORTED.
-- [ ] Part D
+- [x] Part D (2026-12-05, branch `feat/04d-validation-step`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-validation-step.md`):
+  - rank = position by the plan's trust weight (ties keep task order); trust.csv's
+    `source_rank` is not in the plan, so D3's NPPES shows as rank 2;
+  - values that mean nothing (all-empty JSON, hours with no real hours) count as no
+    value, on the Gold side too;
+  - within the winning source, a MISMATCH beats a MATCH (C5 disagreements show);
+  - entry `sources` list every assertion of the field from planned sources, with
+    NO_VALUE / UNAVAILABLE and their detail;
+  - location rows exist for every office group in every location field; ambiguous
+    source offices add values to no row; not-requested fields are left unchecked;
+  - D2-D11 use hand-built cases (gold_mini and caqh_mini share no office); D1 and
+    D12 use the mini fixtures as the spec says.
+  D13 (1,000 real providers, CAQH real, NPPES faked UNAVAILABLE): 11,161 CONFIRMED,
+  10,947 DISCREPANCY, 48,794 CANNOT_BE_VERIFIED rows; per-field table in the PR.
+  Real trial (one provider, CAQH + NPPES): HITL_PENDING, 7 entries CONFIRMED, 8
+  DISCREPANCY, 14 CANNOT_BE_VERIFIED; degree confirmed by NPPES after CAQH's
+  NOT_COMPARABLE (V2).

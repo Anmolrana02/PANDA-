@@ -36,9 +36,11 @@ __all__ = [
     "ROUTE_PLACEHOLDER",
     "ReportSaver",
     "build_skeleton_report",
+    "gold_value",
     "location_context",
     "make_skeleton_steps",
     "office_values",
+    "ordered_fields",
 ]
 
 # Placeholders until mentor question 3 (one action vocabulary) is answered.
@@ -65,7 +67,7 @@ class ReportSaver(Protocol):
     async def save(self, report: ValidationReport) -> SaveResult: ...
 
 
-def _ordered_fields() -> tuple[FieldSpec, ...]:
+def ordered_fields() -> tuple[FieldSpec, ...]:
     """Provider fields, then the SET location field, then the other location fields."""
     fields = all_fields()
     provider = [f for f in fields if f.level is FieldLevel.PROVIDER]
@@ -80,7 +82,7 @@ def _is_empty(value: Any) -> bool:
     return value is None or value == "" or value == []
 
 
-def _gold_value(columns: Sequence[str], values: Mapping[str, Any]) -> str | None:
+def gold_value(columns: Sequence[str], values: Mapping[str, Any]) -> str | None:
     """One column: its value (JSON unless text). Several: JSON of {column: value}."""
     picked = [values.get(column) for column in columns]
     if not columns or all(_is_empty(value) for value in picked):
@@ -122,10 +124,10 @@ def location_context(office: Mapping[str, Any]) -> LocationContext:
 
 def _row(spec: FieldSpec, values: Mapping[str, Any], **location: Any) -> ValidationRow:
     """One CANNOT_BE_VERIFIED row: reason from coverage and whether Gold has a value."""
-    gold_value = _gold_value(spec.gold_columns, values)
+    gold_text = gold_value(spec.gold_columns, values)
     if spec.coverage is Coverage.PENDING_MENTOR:
         reason = ReasonCode.NO_SOURCE_RULE
-    elif gold_value is not None:
+    elif gold_text is not None:
         reason = ReasonCode.MISSING_EVIDENCE_VALUE
     else:
         reason = ReasonCode.NO_VALUE
@@ -133,9 +135,9 @@ def _row(spec: FieldSpec, values: Mapping[str, Any], **location: Any) -> Validat
     return ValidationRow(
         validation_row_id=f"{spec.name}:{group or PROVIDER_SCOPE}",
         comparison_type=(
-            ComparisonType.ONLY_IN_GOLD if gold_value is not None else ComparisonType.MISSING_VALUE
+            ComparisonType.ONLY_IN_GOLD if gold_text is not None else ComparisonType.MISSING_VALUE
         ),
-        gold_value=gold_value,
+        gold_value=gold_text,
         validation_status=_UNVERIFIED,
         reason_code=reason,
         confidence=Confidence(scored=False, action=ACTION_PLACEHOLDER),
@@ -187,7 +189,7 @@ def build_skeleton_report(
         gold_version=state.gold_version,
         trust_matrix_version=state.trust_matrix_version,
         supplement_version=state.supplement_version,
-        validations=tuple(_entry(spec, gold, representation) for spec in _ordered_fields()),
+        validations=tuple(_entry(spec, gold, representation) for spec in ordered_fields()),
     )
 
 

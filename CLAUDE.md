@@ -181,8 +181,7 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 4 - validation, all 24 fields with rules (docs/specs/04-validation.md, one PR
-per part). Parts A-C done; next task: Part D (the validation step).
-Phase 3 (docs/specs/03-evidence.md, Parts A-D) is done in code. Phase 2 closes
+Phase 5 - scoring, routing, ledger. Next task: write docs/specs/05-scoring.md.
+Phase 4 (docs/specs/04-validation.md, Parts A-D) is done in code. Phase 2 closes
 when the teammate reads a report from their API.
 (Update this line when the phase changes.)

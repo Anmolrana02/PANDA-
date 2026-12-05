@@ -41,6 +41,7 @@ from agent_plane.graph.tracing import (
     flush_tracer,
     make_tracer,
 )
+from agent_plane.graph.validation.validation_agent import make_validate_step
 from common.aio import run_async
 from common.evidence import NonEmptyStr, Npi, SourceId
 from common.search_plan import CaseType
@@ -127,13 +128,15 @@ async def run_case(
 
     Every graph call (new case or resume) is traced with `case_run_config`; a
     finished case returned as saved runs nothing, so it makes no trace.
-    PLAN_EVIDENCE is the real planner (spec 03 Part A) and COLLECT_EVIDENCE asks
-    the adapters (Part D); the other steps are still the skeleton's.
+    PLAN_EVIDENCE is the real planner (spec 03 Part A), COLLECT_EVIDENCE asks
+    the adapters (spec 03 Part D) and VALIDATE compares Gold with the evidence
+    (spec 04 Part D); the other steps are still the skeleton's.
     """
     gold = get_gold_record(request.npi, seed_dir)
     steps = make_skeleton_steps(gold, representation, store)
     steps[NodeName.PLAN_EVIDENCE] = make_plan_step(enabled_sources, trust_path, supplement_path)
     steps[NodeName.COLLECT_EVIDENCE] = make_collect_step(adapters, concurrency)
+    steps[NodeName.VALIDATE] = make_validate_step(gold, representation)
     graph = build_case_graph(steps).compile(checkpointer=saver)
     config: Any = {"configurable": {"thread_id": request.case_id}}
     current = {"gold_version": gold.gold_version, **rule_versions(trust_path, supplement_path)}
