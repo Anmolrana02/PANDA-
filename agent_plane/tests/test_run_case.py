@@ -26,9 +26,10 @@ from agent_plane.graph.run_case_graph import (
 from agent_plane.graph.skeleton_steps import make_skeleton_steps
 from agent_plane.graph.state import CaseState
 from common.aio import run_async
+from common.evidence import SourceId
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
-from data_plane.seed.load_seed import GOLD_FILE, rule_versions
+from data_plane.seed.load_seed import GOLD_FILE, SUPPLEMENT_PATH, rule_versions
 from data_plane.stores.directory_store import (
     ProviderNotInDirectory,
     get_gold_record,
@@ -38,8 +39,9 @@ from data_plane.stores.report_store import ReportStoreSettings, SaveResult, open
 
 FIXTURES = Path(__file__).parents[2] / "data_plane" / "tests" / "fixtures"
 GOLD_MINI = FIXTURES / "gold_mini"
-TRUST = FIXTURES / "rules_client.csv"
-SUPPLEMENT = FIXTURES / "rules_supplement.csv"
+TRUST = Path(__file__).parent / "fixtures" / "rules_planner" / "trust.csv"
+SUPPLEMENT = SUPPLEMENT_PATH
+ENABLED = frozenset({SourceId.CAQH, SourceId.NPPES})
 TABLE_SQL = Path(__file__).parents[2] / "data_plane" / "stores" / "sql" / "validation_reports.sql"
 TWO_LOCATIONS = "1000000101"
 THREE_LOCATIONS = "1000000202"
@@ -100,6 +102,7 @@ def _run(
             seed_dir=seed_dir,
             trust_path=TRUST,
             supplement_path=SUPPLEMENT,
+            enabled_sources=ENABLED,
         )
     )
 
@@ -249,6 +252,7 @@ def test_c9_the_command_saves_a_report_in_postgres(
         monkeypatch.setenv(name, TEST_PG_URL)
     monkeypatch.setenv("CHECKPOINT_BACKEND", "postgres")
     monkeypatch.setenv("PANDA_REPRESENTATION", REPRESENTATION)
+    monkeypatch.setenv("PANDA_ENABLED_SOURCES", "caqh,nppes")
     case_id = f"case-{uuid4().hex[:12]}"
 
     code = main(["--npi", TWO_LOCATIONS, "--case-id", case_id, *_rule_options()])
@@ -272,6 +276,7 @@ def test_c10_the_command_reports_an_error_in_one_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("PANDA_REPRESENTATION", REPRESENTATION)
+    monkeypatch.setenv("PANDA_ENABLED_SOURCES", "caqh,nppes")
 
     @asynccontextmanager
     async def memory_saver() -> AsyncGenerator[BaseCheckpointSaver[Any]]:

@@ -33,17 +33,19 @@ from agent_plane.graph.tracing import (
     make_tracer,
 )
 from common.aio import run_async
+from common.evidence import SourceId
 from common.search_plan import CaseType
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
+from data_plane.seed.load_seed import SUPPLEMENT_PATH
 from data_plane.stores.report_store import SaveResult
 
 REPO = Path(__file__).parents[2]
 SAMPLE_REPORT = REPO / "common" / "tests" / "fixtures" / "sample_report.json"
 FIXTURES = REPO / "data_plane" / "tests" / "fixtures"
 GOLD_MINI = FIXTURES / "gold_mini"
-TRUST = FIXTURES / "rules_client.csv"
-SUPPLEMENT = FIXTURES / "rules_supplement.csv"
+TRUST = REPO / "agent_plane" / "tests" / "fixtures" / "rules_planner" / "trust.csv"
+SUPPLEMENT = SUPPLEMENT_PATH
 API_KEY = "lsv2_S3cret"
 REPRESENTATION = "HPHC"
 METADATA_KEYS = {
@@ -355,6 +357,7 @@ def test_t17_run_case_traces_a_new_case(fake_langsmith: tuple[str, _Recorder]) -
                 seed_dir=GOLD_MINI,
                 trust_path=TRUST,
                 supplement_path=SUPPLEMENT,
+                enabled_sources=frozenset({SourceId.CAQH, SourceId.NPPES}),
                 tracer=tracer,
             )
         )
