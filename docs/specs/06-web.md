@@ -390,6 +390,23 @@ For Parts B-D:
   lower-cased and a trailing `/` dropped; the website also needs a Gold last
   name; a missing degree or state is left out of the query. Until Parts C and D,
   enabling a web source is refused by `build_adapters`.
+- Part B done (2026-12-05): `agent_plane/evs/llm_extract.py` (schema,
+  `GeminiExtractor`, `FakeExtractor`, `ground`, `right_person`,
+  `ExtractSettings`); adds `google-genai` 3.7.0. Not yet called by any case run.
+  Defaults filled in:
+  - A website value matches by host; a one-character middle name or suffix must
+    sit next to the first or last name; blank strings count as absent; an office
+    with nothing left is removed.
+  - The traced runs have no input and no output at all, so page text never
+    reaches tracing even with hiding off. Token counts are a `gemini-tokens`
+    child run's metadata (`record_numbers`); LangSmith's cost column stays empty.
+  - The SDK does not retry; its default API version is `v1`
+    (`GOOGLE_GENAI_API_VERSION=beta` switches).
+  - Limit: a quote proves the words are on the page, not that they support the
+    value.
+  - `live` test passed 2026-12-05 with `gemini-3.8-flash` on API `v1`
+    (`gemini-1.5-turbo` gives 404: not available):
+    `uv run --env-file .env pytest -m live agent_plane/tests/test_llm_extract.py`
 
 ## Out of scope
 
