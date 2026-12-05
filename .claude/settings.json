@@ -14,7 +14,8 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Read(./data_plane/seed/*.csv)"
+      "Read(./data_plane/seed/*.csv)",
+      "Read(./infra/azure/azure.env)"
     ]
   }
 }

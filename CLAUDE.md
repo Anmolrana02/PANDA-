@@ -183,7 +183,8 @@ Run tests, ruff and mypy before saying a task is finished.
 
 Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Parts A-B are
 done in code; Part C (dispatcher) too, Part D for the agent only (api and web
-images wait for the portal code); next: Part E (Azure). Phase 6 (docs/specs/06-web.md) is done
+images wait for the portal code). Part E's Azure files are written but not yet
+deployed. Phase 6 (docs/specs/06-web.md) is done
 in code.
 Phase 5 (docs/specs/05-scoring.md, Parts A-D) is done in code: all seven graph
 steps are real. Phase 4 (docs/specs/04-validation.md) is done in code. Phase 2 closes

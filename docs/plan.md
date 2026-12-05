@@ -87,7 +87,8 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part C: dispatcher, shared runtime, evidence transport seam
 - [x] Part D (agent): agent image, compose profile `app`, images workflow
 - [ ] Part D (api, web): their images, once the portal code exists
-- [ ] Part E: Azure deploy
+- [x] Part E (files): Bicep, deploy and take-down scripts for the agent
+- [ ] Part E (deploy): first real deploy; api, web and smoke.py with the portal code
 - [ ] Part F (later): Service Bus between graph and EVS
 
 ### Phase 8 - hardening and demo (day 15, both)
@@ -127,9 +128,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 05 Part D done - SCORE/ROUTE/WRITE_LEDGER/OUTREACH real, run_case uses all
-  7 real steps (957 tests; D8 seed 20 cases: 10 needs_review, 8 provider_outreach, 2 escalate,
-  avg 0.7008). Phase 5 done in code. Next: Phase 6 spec.
 - 2026-12-05 Anmol: spec 06 Part A done - planner-v2, search params for all four sources (D12),
   NO_SEARCH_INPUT skips (969 tests; seed: website tasks 205 providers, Google 935). Next: Part B.
 - 2026-12-05 Anmol: spec 06 Part B done - llm_extract (Gemini structured output, grounding,
@@ -148,3 +146,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   evidence transport seam; 1177 tests; local trial open -> DONE. Next: Part D (Docker).
 - 2026-12-05 Anmol: spec 07 Part D done for the agent - image, compose profile app,
   images.yml; api/web images wait for portal code. Next: Part E (Azure).
+- 2026-12-05 Anmol: spec 07 Part E files done - Bicep, deploy/down scripts (agent only);
+  checked by build and dry run, not deployed. Next: Anmol fills azure.env and deploys.

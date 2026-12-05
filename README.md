@@ -95,6 +95,38 @@ part of the image. With your usual `.env`, pending cases call the real sources.
 The portal API and review screen have no images yet: they come with that code.
 Every push to `main` publishes `ghcr.io/anmolrana02/panda-agent`.
 
+### Deploying to Azure (spec 07 Part E)
+
+Step by step: `docs/azure-deploy-checklist.md`.
+
+Only the agent is deployed for now; the portal API and review screen follow
+their code. Once:
+
+1. Install the Azure CLI and run `az login`.
+2. Copy `infra/azure/azure.env.example` to `infra/azure/azure.env` and fill it
+   in. Never commit it.
+3. Make the `panda-agent` package public (GitHub, package settings, visibility).
+4. Check you are allowed to put the client's provider data in your Azure
+   subscription: the deploy uploads `gold_.csv`, `caqh_.csv` and `trust.csv`.
+
+Then, from a commit that is on `main` and whose `images` run has finished:
+
+```
+powershell -ExecutionPolicy Bypass -File infra\azure\deploy.ps1   # Windows
+bash infra/azure/deploy.sh                                        # macOS
+```
+
+The agent has no public address. To see it run, set `AZ_AGENT_MIN_REPLICAS=1`,
+deploy, read the log with the command the script prints, then set it back to 0.
+
+**Take it down** (deletes everything, including the database):
+`infra\azure\down.ps1` or `bash infra/azure/down.sh`.
+
+**Cost:** the B1MS Postgres server is in the Azure for Students free list for 12
+months; Container Apps has a monthly free amount; storage costs cents and the
+logs are capped at 0.1 GB a day. A 20 USD budget emails you at 50, 80 and 100%.
+It only warns: it does not stop anything.
+
 ### Web sources (spec 06, decision 005)
 
 Add `provider_website` and/or `google_search` to `PANDA_ENABLED_SOURCES` and set
