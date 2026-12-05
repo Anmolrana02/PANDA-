@@ -463,6 +463,17 @@ F6. New settings then: `PANDA_EVIDENCE_TRANSPORT` (`inprocess` default /
     runs: that is in the response body.
   - Local trial passed in the container (CAQH only, tracing off: DONE,
     healthy; no NPI or key in the log; trial rows deleted).
+- Part E files written (2026-12-05), **not yet deployed**: `main.bicep`,
+  `main.bicepparam`, `deploy.ps1`/`.sh`, `down.ps1`/`.sh`, `azure.env.example`,
+  an `azure` job in CI.
+  - Agent only: no api or web container apps, no web address, no `smoke.py`.
+  - New: a start-up container runs `validation_reports.sql`; on an empty
+    database nothing else creates that table yet.
+  - New settings: `AZ_BUDGET_AMOUNT`, `AZ_BUDGET_START` (a budget's start date
+    can't change later), `AZ_AGENT_MIN_REPLICAS`.
+  - Only `gold_.csv`, `caqh_.csv` and `trust.csv` are uploaded.
+  - Checked: the Bicep builds; both scripts run in order against fake `az` and
+    `docker`. A real deploy has not been tried.
 
 ## Out of scope
 

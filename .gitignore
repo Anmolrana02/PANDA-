@@ -232,6 +232,7 @@ data/
 
 # Secrets
 .env.local
+infra/azure/azure.env
 
 # Personal Claude Code files
 CLAUDE.local.md

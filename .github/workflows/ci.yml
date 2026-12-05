@@ -46,3 +46,12 @@ jobs:
         run: |
           found=$(docker run --rm panda-agent find /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' \) -not -path '/app/.venv/*')
           test -z "$found"
+
+  # Spec 07-infra E5: the Azure template builds. No login, nothing is deployed.
+  azure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: az bicep build --file infra/azure/main.bicep --stdout > /dev/null
+      - run: az bicep build-params --file infra/azure/main.bicepparam --stdout > /dev/null
+      - run: bash -n infra/azure/deploy.sh && bash -n infra/azure/down.sh

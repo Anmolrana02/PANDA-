@@ -16,6 +16,7 @@
 # Secrets
 .env*
 **/.env*
+**/*.env
 
 # Provider data: mounted at run time, never copied
 data_plane/seed/*.csv
