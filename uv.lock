@@ -776,6 +776,7 @@ name = "panda"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "langsmith" },
@@ -792,6 +793,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.29.0" },
     { name = "langgraph", specifier = ">=1.2.25" },
     { name = "langgraph-checkpoint-postgres", specifier = ">=3.2.1" },
     { name = "langsmith", specifier = ">=0.16.8" },
