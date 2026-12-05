@@ -32,4 +32,4 @@ jobs:
       - run: uv run mypy .
       - run: uv run pytest
         env:
-          CHECKPOINT_TEST_POSTGRES_URL: postgresql://panda:panda@localhost:5432/panda_checkpoints
+          PANDA_TEST_POSTGRES_URL: postgresql://panda:panda@localhost:5432/panda_checkpoints

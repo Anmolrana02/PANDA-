@@ -1,6 +1,6 @@
 """Tests for the checkpointer (spec 02c Part B): settings, memory saver, Postgres saver.
 
-Tests marked `postgres` need CHECKPOINT_TEST_POSTGRES_URL. Not set: skipped.
+Tests marked `postgres` need PANDA_TEST_POSTGRES_URL. Not set: skipped.
 Set but unreachable: they fail, so CI cannot pass by accident.
 """
 
@@ -33,7 +33,7 @@ from common.validation_report import ValidationReport
 SAMPLE_REPORT = Path(__file__).parents[2] / "common" / "tests" / "fixtures" / "sample_report.json"
 SECRET = "S3cretPW"
 SECRET_URL = f"postgresql://panda:{SECRET}@localhost:5432/x"
-TEST_PG_URL = os.environ.get("CHECKPOINT_TEST_POSTGRES_URL", "")
+TEST_PG_URL = os.environ.get("PANDA_TEST_POSTGRES_URL", "")
 CHECKPOINT_TABLES = {
     "checkpoints",
     "checkpoint_blobs",
@@ -47,7 +47,7 @@ _N = NodeName
 
 def needs_postgres[F: Callable[..., Any]](test: F) -> F:
     """Mark a test as needing a real Postgres; skip it when no test URL is set."""
-    skip = pytest.mark.skipif(not TEST_PG_URL, reason="CHECKPOINT_TEST_POSTGRES_URL not set")
+    skip = pytest.mark.skipif(not TEST_PG_URL, reason="PANDA_TEST_POSTGRES_URL not set")
     marked: F = pytest.mark.postgres(skip(test))
     return marked
 

@@ -27,12 +27,15 @@ uv run pytest               # all tests
   docker compose exec postgres createdb -U panda panda_checkpoints
   ```
 
+- Validation reports are saved in the table defined in
+  `data_plane/stores/sql/validation_reports.sql` (database `panda`, setting
+  `DATABASE_URL`). The teammate's first Alembic migration runs that file.
 - `CHECKPOINT_BACKEND` must be set to `memory`, `postgres` or `cosmos`
   (cosmos is not set up yet). The checkpoint tables are created automatically
   when the checkpointer opens.
-- The tests marked `postgres` run only when `CHECKPOINT_TEST_POSTGRES_URL` is
+- The tests marked `postgres` run only when `PANDA_TEST_POSTGRES_URL` is
   set (CI sets it):
 
   ```
-  CHECKPOINT_TEST_POSTGRES_URL=postgresql://panda:panda@localhost:5432/panda_checkpoints uv run pytest -m postgres
+  PANDA_TEST_POSTGRES_URL=postgresql://panda:panda@localhost:5432/panda_checkpoints uv run pytest -m postgres
   ```

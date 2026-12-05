@@ -204,6 +204,7 @@ panda/
 │   ├── stores/                         # one file per database; nothing else talks to a DB
 │   │   ├── directory_store.py          # Gold record + trust rules
 │   │   ├── report_store.py             # validation reports
+│   │   ├── sql/validation_reports.sql  # the reports table (shared; teammate's migration runs it)
 │   │   ├── cosmos_store.py             # agent case state
 │   │   └── service_bus.py              # send and receive messages
 │   ├── kg/                             # Neo4j

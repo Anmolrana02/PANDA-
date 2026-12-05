@@ -160,8 +160,8 @@ B8. `checkpointer.py` imports only `state.py`, `common/`, the standard
     needs one installed on the machine (Windows and Mac usually don't have
     it). **Anmol approves these by accepting this spec.**
   - add a pytest marker: `postgres: needs a real Postgres
-    (CHECKPOINT_TEST_POSTGRES_URL)`.
-- Test database: tests marked `postgres` use `CHECKPOINT_TEST_POSTGRES_URL`.
+    (PANDA_TEST_POSTGRES_URL)`.
+- Test database: tests marked `postgres` use `PANDA_TEST_POSTGRES_URL`.
   - Not set: they are **skipped** (like `seed`).
   - Set but unreachable: they **fail**, not skip, so CI can't pass by
     accident.
@@ -169,7 +169,7 @@ B8. `checkpointer.py` imports only `state.py`, `common/`, the standard
     other's cases.
 - `.github/workflows/ci.yml`: add a `postgres:16` service (user/password
   `panda`, database `panda_checkpoints`, port 5432, health check), and set
-  `CHECKPOINT_TEST_POSTGRES_URL=postgresql://panda:panda@localhost:5432/panda_checkpoints`
+  `PANDA_TEST_POSTGRES_URL=postgresql://panda:panda@localhost:5432/panda_checkpoints`
   for the test step.
 
 ### Acceptance tests (agent_plane/tests/test_checkpointer.py)
