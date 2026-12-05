@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 2 - walking skeleton
-- Next task for Anmol: write docs/specs/02d-2 (skeleton steps, run_case, the command), then build it
+- Next task for Anmol: write docs/specs/02e-tracing.md, then 02e tracing.py
 - Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
   empty-sources rule); read `supplement_version` and `rule_origin` in the API
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -49,9 +49,9 @@ Tick the ones you have already done; only the loader is confirmed done.
 - [x] graph/state.py - the state object   spec: 02a-state.md
 - [x] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
 - [x] graph/checkpointer.py - Postgres checkpoints now, Cosmos later (decision 004)   spec: 02c-checkpointer.md
-- [ ] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
+- [x] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
   - [x] 02d-1 - read Gold (directory_store), save reports (report_store)   spec: 02d-1-gold-and-reports.md
-  - [ ] 02d-2 - skeleton steps, run_case, the command
+  - [x] 02d-2 - skeleton steps, run_case, the command   spec: 02d-2-run-case.md
 - [ ] graph/tracing.py - one LangSmith trace per case, metadata: case id,
       Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
 Done when: teammate can read the report from their API.
@@ -119,7 +119,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-04 Anmol: Phase 0 loader + Phase 1 contracts done in code.
 - 2026-12-04 Anmol: decided own rules for 12 fields (decision 002), LangSmith
   instead of MLflow (003), one spec per file for the skeleton. Next: 00b, 01c.
 - 2026-12-04 Anmol: Phase 1b docs copied in; old 02-skeleton.md and
@@ -140,3 +139,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   496 tests pass with Postgres (B15 limit 20 s on Windows). Teammate to agree on aio.py. Next: 02d.
 - 2026-12-05 Anmol: spec 02d-1 done - get_gold_record (gold_version = file SHA-256), report_store on
   Postgres (validation_reports.sql shared, teammate to agree); PANDA_TEST_POSTGRES_URL. 523 tests pass. Next: 02d-2.
+- 2026-12-05 Anmol: spec 02d-2 done - skeleton_steps (29-field report from real Gold, all
+  CANNOT_BE_VERIFIED), run_case (new/resume/finished), command; tried on a real NPI with Postgres. Next: 02e.
