@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 5 - scoring, routing, ledger (Phase 4 done in code 2026-12-05)
-- Next task for Anmol: spec 05-scoring.md Part C (router and action staging), after
-  the Part B PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 05-scoring.md Part D (the four real steps and wiring),
+  after the Part C PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -71,7 +71,7 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 ### Phase 5 - scoring, routing, ledger (days 8-9, Anmol)   spec: 05-scoring.md
 - [x] Part A: state (CaseScore, StagedAction, rules 7g-7h) and store (outcome, staged actions)
 - [x] Part B: scoring engine with golden tests
-- [ ] Part C: router with guardrails, action staging
+- [x] Part C: router with guardrails, action staging
 - [ ] Part D: the four real steps, ledger write, terminal state last
 
 ### Phase 6 - web evidence, locations, team-rule fields (days 10-12, Anmol)   spec: 06-web.md
@@ -123,8 +123,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 03 Part A done - eva_planner (PANDA_ENABLED_SOURCES, build_search_plan,
-  plan step with RuleVersionMismatch), wired into run_case + command. 587 tests pass with Postgres. Next: Part B.
 - 2026-12-05 Anmol: spec 03 Part B done - evs/adapters/base.py (EvidenceRequest, SourceAdapter,
   SourceUnavailable, field_text, bundles) + CaqhAdapter; real run matches fact 1. 611 tests pass. Next: Part C.
 - 2026-12-05 Anmol: spec 03 Part C done - NppesAdapter (httpx, retries 1 s/3 s, cache, C5 table),
@@ -144,3 +142,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   store outcome + staged actions (874 tests). DB needs the SQL file re-run. Next: Part B (scoring).
 - 2026-12-05 Anmol: spec 05 Part B done - acl_engine (5 factors, deduction, fatal flag, actions,
   case score) + confidence_policy.json (919 tests; B12 seed: 832 MEDIUM, 168 no score). Next: Part C.
+- 2026-12-05 Anmol: spec 05 Part C done - router (Route, choose_route D8, terminal_status) +
+  action_staging (stage_actions D9), 25 tests (944 pass). Next: Part D (steps and wiring).

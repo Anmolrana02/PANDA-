@@ -182,7 +182,7 @@ Run tests, ruff and mypy before saying a task is finished.
 ## Current phase
 
 Phase 5 - scoring, routing, ledger (docs/specs/05-scoring.md, one PR per part).
-Parts A-B done; next task: Part C (router and action staging).
+Parts A-C done; next task: Part D (the four real steps and wiring).
 Phase 4 (docs/specs/04-validation.md, Parts A-D) is done in code. Phase 2 closes
 when the teammate reads a report from their API.
 (Update this line when the phase changes.)
