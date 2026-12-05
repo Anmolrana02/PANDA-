@@ -394,5 +394,17 @@ D-6. The command's summary line adds case score, coverage and route.
      plan, policy)` is public.
   B12 on the real data (CAQH real, NPPES faked unavailable), 1,000 providers:
   832 MEDIUM, 168 no score (nothing scored: not in the CAQH file).
-- [ ] Part C
+- [x] Part C (2026-12-05, branch `feat/05c-routing`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-routing.md`):
+  1. "any row action EXPERT / PROVIDER_OUTREACH" reads every row's
+     `confidence.action` (unscored rows say HITL, so never trigger);
+  2. "no DISCREPANCY" means no row with DISCREPANCY status; CANNOT_BE_VERIFIED
+     rows don't block auto-confirm (the coverage line limits them);
+  3. D9 kind order: FATAL_FLAW → ESCALATE (whatever its action), DISCREPANCY
+     with PROVIDER_OUTREACH → OUTREACH, other DISCREPANCY → REVIEW,
+     CANNOT_BE_VERIFIED → VERIFY; the spec's lowercase words are Part A's
+     uppercase `StagedActionKind`;
+  4. the `escalate` route stages like every non-auto route; only
+     `auto_confirm` stages nothing;
+  5. the old header lines are gone from both files.
 - [ ] Part D
