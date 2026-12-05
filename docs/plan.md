@@ -96,7 +96,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part A (spec 08-eval): provider list, checking sheet, labels
 - [ ] Anmol: check the first 10 providers by hand (20 later)
 - [x] Part B: the numbers
-- [ ] Part C: eval/run_eval.py, a LangSmith experiment per code version
+- [x] Part C: eval/run_eval.py, a LangSmith experiment per code version
 - [ ] Part D: results in docs and README, demo pass
 - [ ] Check each case trace shows nodes, sources called, LLM calls and cost
 - [ ] README with architecture, evaluation numbers and demo steps
@@ -130,8 +130,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 06 Part C done - Firecrawl website adapter, web offices only check Gold
-  offices; 1042 tests; real case: home page didn't name the provider. Next: Part D.
 - 2026-12-05 Anmol: spec 06 Part D done - web search adapter, all four sources work; 1059 tests;
   5-provider trial: search finds values, no route changed. Next: Part E (Neo4j).
 - 2026-12-05 Anmol: spec 06 Part E done - Neo4j loader and three queries, 6 local reports loaded.
@@ -150,3 +148,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   of 10 made (130 rows). Next: hand-check them; Part B (the numbers).
 - 2026-12-05 Anmol: spec 08 Part B done - metrics (rates with counts, Wilson, per field,
   first 10). Next: Part C (LangSmith experiment).
+- 2026-12-05 Anmol: spec 08 Part C done - run_eval (LangSmith experiment, offline run,
+  no author details uploaded). Next: Part D (export, demo pass).
