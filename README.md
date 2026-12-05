@@ -139,8 +139,10 @@ network. It listens on this machine only unless `--host` says otherwise.
 ### Portal API (spec 09, P1)
 
 The API behind the review screen, on port 8000. It needs `DATABASE_URL`,
-`PANDA_REPRESENTATION` and `PANDA_DEMO_REVIEWER` (there is no login: every
-decision is saved under that name). First create the tables, then start it:
+`PANDA_REPRESENTATION`, `PANDA_DEMO_REVIEWER` (there is no login: every
+decision is saved under that name), `CASE_OPENER_URL` and the same
+`CASE_OPENER_API_KEY` the case opener uses. Gold is read from `PANDA_SEED_DIR`.
+First create the tables, then start it (with the case opener running):
 
 ```
 docker compose up -d postgres
@@ -148,8 +150,14 @@ uv run --env-file .env alembic -c portal_plane/api/alembic.ini upgrade head
 uv run --env-file .env python -m portal_plane.api            # http://127.0.0.1:8000
 ```
 
-`GET /api/v1/health` answers `{"status": "ok"}`, or 503 when Postgres is down.
-Every error is `{"code": ..., "message": ...}`. The migration also creates
+| Call | Answer |
+|---|---|
+| `GET /api/v1/health` | `{"status": "ok"}`, or 503 when Postgres is down |
+| `GET /api/v1/providers?q=&limit=` | Gold providers by NPI prefix or part of the name |
+| `POST /api/v1/audits` `{name, npis}` | 201: the audit, batches of 20, cases; the cases are then sent to the case opener |
+| `GET /api/v1/audits`, `GET /api/v1/audits/{id}` | audits newest first; one audit with its batches and cases |
+
+Every error is `{"code": ..., "message": ...}`; NPIs in errors show the last four digits only. The migration also creates
 `validation_reports` if it is missing, and is safe on a database the agent
 already uses. On Mac or in a container, `uv run uvicorn portal_plane.api.main:app`
 works too.

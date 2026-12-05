@@ -233,3 +233,13 @@ and Azure, which are now steps #10-#11.
     answers when each API part is built.
   - `app/layout.tsx` still loads Geist through `next/font/google` (downloaded at build time).
     If step 10's image build runs offline, switch to a local font.
+- Step 3 (P1 Part B) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-audits.md`).
+  Notes for later steps:
+  - Case opener answers 09's table doesn't name give "case opener error". The case opener's own
+    unexpected errors come back as TRY_AGAIN with HTTP 500, so they read as "case opener unavailable".
+  - NOT_IN_DIRECTORY answers carry `unknown` (last-four list) for the screen (P2 B2).
+  - `send_case(..., retry=True)` also takes a SEND_FAILED case; Part D's retry uses it.
+  - A case stuck in SENDING (process killed mid-call) stays there; nothing retries it yet.
+  - Answer shapes live in `portal_plane/api/schemas.py`; `lib/api.ts` already matches Part B's.
+  - Hand check: the case opener has no setting for the supplement path, so a made-up-data run
+    needs a small script that swaps in `rules_supplement.csv` (as its tests do).

@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: spec 09 step 3 (P1 Part B, providers, audits, real case opener client); also hand-check the
+- Next task for Anmol: spec 09 step 4 (P2 Part B, home and new audit screens); also hand-check the
   eval providers, then publish the numbers (Phase 8)
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -106,7 +106,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 ### Portal (Anmol)   specs: 09-portal-solo.md (wins), P1-portal-api.md, P2-portal-web.md
 - [x] 1. P1 Part A - setup, tables, migrations
 - [x] 2. P2 Part A - Next.js setup, forwarding route, API client, labels
-- [ ] 3. P1 Part B - providers, create audit, send cases (real case opener client)
+- [x] 3. P1 Part B - providers, create audit, send cases (real case opener client)
 - [ ] 4. P2 Part B - home and new audit
 - [ ] 5. P1 Part C - a case's fields
 - [ ] 6. P1 Part D - take batch, decisions, history, retry
@@ -140,8 +140,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 07 Part B done - case opener service and HTTP API on port 8100,
-  fastapi + uvicorn. Next: Part C (dispatcher).
 - 2026-12-05 Anmol: spec 07 Part C done - dispatcher (leases, retries), shared runtime,
   evidence transport seam; 1177 tests; local trial open -> DONE. Next: Part D (Docker).
 - 2026-12-05 Anmol: spec 07 Part D done for the agent - image, compose profile app,
@@ -160,3 +158,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   Alembic 0001, {code, message} errors, /health, python -m portal_plane.api. Next: step 2 (P2 Part A).
 - 2026-12-05 Anmol: spec 09 step 2 (P2 Part A) done - Next.js 16 app, forwarding route,
   typed API client, labels, web CI job; 42 Vitest tests. Next: step 3 (P1 Part B).
+- 2026-12-05 Anmol: spec 09 step 3 (P1 Part B) done - provider search, create/list audits,
+  sending cases through the real case opener client; checked by hand against the case opener. Next: step 4.
