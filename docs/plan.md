@@ -93,9 +93,11 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 
 ### Phase 8 - hardening and demo (day 15, both)
 - [ ] End-to-end test on 5 providers
-- [ ] Evaluation: hand-check 20 providers; eval/run_eval.py runs them as a
-      LangSmith experiment (one per code version) with per-field agreement
-      as feedback scores; export the numbers to the README
+- [x] Part A (spec 08-eval): provider list, checking sheet, labels
+- [ ] Anmol: check the first 10 providers by hand (20 later)
+- [ ] Part B: the numbers
+- [ ] Part C: eval/run_eval.py, a LangSmith experiment per code version
+- [ ] Part D: results in docs and README, demo pass
 - [ ] Check each case trace shows nodes, sources called, LLM calls and cost
 - [ ] README with architecture, evaluation numbers and demo steps
 
@@ -128,8 +130,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 06 Part A done - planner-v2, search params for all four sources (D12),
-  NO_SEARCH_INPUT skips (969 tests; seed: website tasks 205 providers, Google 935). Next: Part B.
 - 2026-12-05 Anmol: spec 06 Part B done - llm_extract (Gemini structured output, grounding,
   right_person); google-genai added; 1008 tests pass; live test passed (gemini-3.8-flash). Next: Part C.
 - 2026-12-05 Anmol: spec 06 Part C done - Firecrawl website adapter, web offices only check Gold
@@ -148,3 +148,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   images.yml; api/web images wait for portal code. Next: Part E (Azure).
 - 2026-12-05 Anmol: spec 07 Part E files done - Bicep, deploy/down scripts (agent only);
   checked by build and dry run, not deployed. Next: Anmol fills azure.env and deploys.
+- 2026-12-05 Anmol: spec 08 Part A done - picker, checking sheet, labels loader; real list
+  of 10 made (130 rows). Next: hand-check them; Part B (the numbers).

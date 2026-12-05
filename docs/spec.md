@@ -198,8 +198,8 @@ Plan, bundle and report all carry `trust_matrix_version` and
   tracing.
 - [ ] One NPI runs end to end and all 29 fields appear in the report.
 - [ ] Every finding can be traced to its evidence and rule version.
-- [ ] Evaluation: on <20> hand-checked providers, per-field agreement is
-      logged as a LangSmith experiment and reported in the README.
+- [ ] Evaluation: on 10 hand-checked providers (20 later, spec 08), per-field
+      agreement is logged as a LangSmith experiment and reported in the README.
 - [ ] A reviewer can record a decision on the screen and it is saved.
 - [ ] Tests, ruff and mypy pass in CI.
 - [ ] Runs on Azure from a clean deploy.

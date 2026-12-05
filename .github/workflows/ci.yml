@@ -42,9 +42,9 @@ jobs:
       - run: docker build -f infra/docker/agent.Dockerfile -t panda-agent .
       - name: The program starts
         run: docker run --rm panda-agent /app/.venv/bin/python -m agent_plane.case_opener --help
-      - name: No seed CSV and no .env inside
+      - name: No seed or eval CSV and no .env inside
         run: |
-          found=$(docker run --rm panda-agent find /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' \) -not -path '/app/.venv/*')
+          found=$(docker run --rm panda-agent find /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' -o -path '*/data_plane/eval/*.csv' \) -not -path '/app/.venv/*')
           test -z "$found"
 
   # Spec 07-infra E5: the Azure template builds. No login, nothing is deployed.
