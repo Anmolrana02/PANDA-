@@ -54,7 +54,14 @@ from common.validation_report import (
 from data_plane.stores.directory_store import GoldRecord
 from data_plane.stores.report_store import report_id_for
 
-__all__ = ["build_report", "make_validate_step"]
+__all__ = [
+    "RankedSource",
+    "build_report",
+    "make_validate_step",
+    "ranked_sources",
+    "usable",
+    "worst_status",
+]
 
 _V, _R, _T, _O = ValidationStatus, ReasonCode, ComparisonType, ComparisonOutcome
 _WORST_FIRST = (_V.FATAL_FLAW, _V.DISCREPANCY, _V.CANNOT_BE_VERIFIED, _V.CONFIRMED)
@@ -80,7 +87,7 @@ _WITHOUT_WINNER: Mapping[ReasonCode, str] = {
 
 
 @dataclass(frozen=True)
-class _Ranked:
+class RankedSource:
     """A planned source for one field: its trust weight and rank (1 = best)."""
 
     source: SourceId
@@ -147,7 +154,7 @@ def make_validate_step(gold: GoldRecord, representation: str) -> Step:
 
 
 def _entry(spec: FieldSpec, case: _Case) -> ValidationEntry:
-    ranks = _ranked_sources(case.plan, spec.name)
+    ranks = ranked_sources(case.plan, spec.name)
     if spec.coverage is Coverage.PENDING_MENTOR:
         rows, rationale = _unchecked_rows(spec, case), PENDING_RATIONALE
     elif not ranks:
@@ -157,7 +164,7 @@ def _entry(spec: FieldSpec, case: _Case) -> ValidationEntry:
     return _make_entry(spec, case, rows, (), rationale)
 
 
-def _checked_entry(spec: FieldSpec, case: _Case, ranks: Sequence[_Ranked]) -> ValidationEntry:
+def _checked_entry(spec: FieldSpec, case: _Case, ranks: Sequence[RankedSource]) -> ValidationEntry:
     items = _field_assertions(spec.name, case.assertions, ranks)
     matches: dict[int, bool | None] = {}
     rows: tuple[ValidationRow, ...]
@@ -187,14 +194,14 @@ def _make_entry(
         representation=case.representation,
         comparison_mode=spec.mode,
         data_group=DATA_GROUP_BY_LEVEL[spec.level],
-        status=_worst(row.validation_status for row in rows),
+        status=worst_status(row.validation_status for row in rows),
         rationale=rationale,
         sources=sources,
         validation_rows=rows,
     )
 
 
-def _worst(statuses: Any) -> ValidationStatus:
+def worst_status(statuses: Any) -> ValidationStatus:
     """Decision 13: FATAL_FLAW > DISCREPANCY > CANNOT_BE_VERIFIED > CONFIRMED."""
     seen = set(statuses)
     return next(status for status in _WORST_FIRST if status in seen)
@@ -203,18 +210,18 @@ def _worst(statuses: Any) -> ValidationStatus:
 # --- ranking and usable values ---
 
 
-def _ranked_sources(plan: SearchPlan, field: str) -> list[_Ranked]:
+def ranked_sources(plan: SearchPlan, field: str) -> list[RankedSource]:
     """V2: higher trust weight = better rank; ties keep plan task order (default 1)."""
     weights: dict[SourceId, tuple[float, int]] = {}
     for order, task in enumerate(plan.tasks):
         if field in task.fields and task.source_id not in weights:
             weights[task.source_id] = (task.trust_weights[field], order)
     ordered = sorted(weights, key=lambda source: (-weights[source][0], weights[source][1]))
-    return [_Ranked(source, rank) for rank, source in enumerate(ordered, start=1)]
+    return [RankedSource(source, rank) for rank, source in enumerate(ordered, start=1)]
 
 
 def _field_assertions(
-    field: str, assertions: Sequence[EvidenceAssertion], ranks: Sequence[_Ranked]
+    field: str, assertions: Sequence[EvidenceAssertion], ranks: Sequence[RankedSource]
 ) -> list[EvidenceAssertion]:
     """The field's assertions from planned sources, best rank first, then as they came (V7)."""
     order = {r.source: r.rank for r in ranks}
@@ -232,7 +239,7 @@ def _present(field: str, text: str | None) -> str | None:
     return text if json_leaves(text) else None
 
 
-def _usable(field: str, item: EvidenceAssertion) -> bool:
+def usable(field: str, item: EvidenceAssertion) -> bool:
     """V3: FOUND, with a value that means something."""
     return item.status is AssertionStatus.FOUND and _present(field, item.raw_value) is not None
 
@@ -244,19 +251,19 @@ def _decide(
     field: str,
     gold_text: str | None,
     items: Sequence[EvidenceAssertion],
-    ranks: Sequence[_Ranked],
+    ranks: Sequence[RankedSource],
     matches: dict[int, bool | None],
     *,
     ambiguous_group: bool = False,
     group_status: OfficeStatus | None = None,
 ) -> _Outcome:
-    usable = [item for item in items if _usable(field, item)]
-    sources = tuple(dict.fromkeys(item.source_id for item in usable))
+    found = [item for item in items if usable(field, item)]
+    sources = tuple(dict.fromkeys(item.source_id for item in found))
     ambiguous = ambiguous_group or any(i.status is AssertionStatus.AMBIGUOUS for i in items)
-    if not usable:
+    if not found:
         return _no_usable_value(gold_text, ambiguous, group_status)
     if gold_text is None:
-        winner = usable[0]
+        winner = found[0]
         reason = (
             _R.NEW_EVIDENCE_VALUE
             if group_status is OfficeStatus.REPORTED_ONLY
@@ -271,7 +278,7 @@ def _decide(
             sources,
             winner.source_id,
         )
-    compared = [(item, compare(field, gold_text, item.raw_value or "")) for item in usable]
+    compared = [(item, compare(field, gold_text, item.raw_value or "")) for item in found]
     for item, result in compared:
         matches[id(item)] = _MATCHES.get(result.outcome)
     return _compared_outcome(compared, sources)
@@ -377,7 +384,7 @@ def _location_row(
     case: _Case,
     group: OfficeGroup,
     items: Sequence[EvidenceAssertion],
-    ranks: Sequence[_Ranked],
+    ranks: Sequence[RankedSource],
     matches: dict[int, bool | None],
 ) -> ValidationRow:
     in_group = [item for item in items if _in_group(case, group.group_id, item)]
@@ -417,9 +424,9 @@ def _location_row(
 
 def _set_outcome(field: str, group: OfficeGroup, items: Sequence[EvidenceAssertion]) -> _Outcome:
     """V6: practice_locations follows the office matching."""
-    usable = [item for item in items if _usable(field, item)]
-    sources = tuple(dict.fromkeys(item.source_id for item in usable))
-    first = usable[0] if usable else None
+    found = [item for item in items if usable(field, item)]
+    sources = tuple(dict.fromkeys(item.source_id for item in found))
+    first = found[0] if found else None
     if group.status is OfficeStatus.REPORTED_ONLY and first is not None:
         return _Outcome(
             _V.DISCREPANCY,
@@ -509,7 +516,7 @@ def _unplanned_rationale(spec: FieldSpec, plan: SearchPlan) -> str:
     return f"Not checked: no source is planned for this field ({reason})."
 
 
-def _provider_rationale(outcome: _Outcome, ranks: Sequence[_Ranked]) -> str:
+def _provider_rationale(outcome: _Outcome, ranks: Sequence[RankedSource]) -> str:
     if outcome.winner is not None and outcome.reason in _WITH_WINNER:
         rank = next(r.rank for r in ranks if r.source is outcome.winner)
         return _WITH_WINNER[outcome.reason].format(source=outcome.winner.value.upper(), rank=rank)

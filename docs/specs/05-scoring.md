@@ -373,6 +373,26 @@ D-6. The command's summary line adds case score, coverage and route.
   Every save writes the new columns, so a database must run the updated
   `validation_reports.sql` before this code (local: README command; portal: the
   teammate's migration).
-- [ ] Part B
+- [x] Part B (2026-12-05, branch `feat/05b-scoring`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-scoring-engine.md`):
+  1. rank = spec 04's rank (plan trust weight, 1 = best planned source);
+     `ranked_sources`, `usable` and `worst_status` in validation_agent made
+     public so scoring uses the same rules;
+  2. winner = first usable assertion by rank from the row's sources whose value
+     equals the row's evidence value (and, for an office row, from one of its
+     offices); a scored row with no such assertion raises `ValueError`;
+  3. allowed actions across trust names = the actions every rule allows;
+  4. rule text read strictly (true/false, numbers, known tiers and labels,
+     exactly the five weights); anything else raises naming the field;
+  5. row score, case score and coverage rounded to 4 places;
+  6. coverage is 0.0 when no rows of planned fields; no scored row → score and
+     band None;
+  7. unscored rows get `Confidence(scored=False, action="HITL")`;
+  8. `practice_locations` (SET) has no comparator: every other source in the
+     row's office group counts as agreeing (found by B12);
+  9. `score_row` also takes `winner_rank` (for D3); `case_score_for(report,
+     plan, policy)` is public.
+  B12 on the real data (CAQH real, NPPES faked unavailable), 1,000 providers:
+  832 MEDIUM, 168 no score (nothing scored: not in the CAQH file).
 - [ ] Part C
 - [ ] Part D
