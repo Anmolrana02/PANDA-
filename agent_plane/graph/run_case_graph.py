@@ -18,6 +18,7 @@ from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Any, Self
 
+from langchain_core.tracers.langchain import LangChainTracer
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel, ConfigDict
 
@@ -25,6 +26,12 @@ from agent_plane.graph.checkpointer import open_checkpointer
 from agent_plane.graph.langgraph_flow import build_case_graph
 from agent_plane.graph.skeleton_steps import ReportSaver, make_skeleton_steps
 from agent_plane.graph.state import CaseState
+from agent_plane.graph.tracing import (
+    TraceSettings,
+    case_run_config,
+    flush_tracer,
+    make_tracer,
+)
 from common.aio import run_async
 from common.evidence import NonEmptyStr, Npi
 from common.search_plan import CaseType
@@ -101,8 +108,13 @@ async def run_case(
     seed_dir: Path = SEED_DIR,
     trust_path: Path = TRUST_PATH,
     supplement_path: Path = SUPPLEMENT_PATH,
+    tracer: LangChainTracer | None = None,
 ) -> CaseState:
-    """Run, resume or return one case. The caller opens and closes saver and store."""
+    """Run, resume or return one case. The caller opens and closes saver, store and tracer.
+
+    Every graph call (new case or resume) is traced with `case_run_config`; a
+    finished case returned as saved runs nothing, so it makes no trace.
+    """
     gold = get_gold_record(request.npi, seed_dir)
     steps = make_skeleton_steps(gold, representation, store)
     graph = build_case_graph(steps).compile(checkpointer=saver)
@@ -115,7 +127,7 @@ async def run_case(
         if is_final(saved.status):
             return saved
         _check_resumable(saved, request, current)
-        result = await graph.ainvoke(None, config)
+        result = await graph.ainvoke(None, _traced(config, saved, representation, tracer))
     else:
         start = CaseState(
             case_id=request.case_id,
@@ -125,8 +137,18 @@ async def run_case(
             trust_matrix_version=current["trust_matrix_version"],
             supplement_version=current["supplement_version"],
         )
-        result = await graph.ainvoke(start, config)
+        result = await graph.ainvoke(start, _traced(config, start, representation, tracer))
     return CaseState.model_validate(result)
+
+
+def _traced(
+    config: Any,
+    state: CaseState,
+    representation: str,
+    tracer: LangChainTracer | None,
+) -> Any:
+    """The thread config plus the case's run name, tags, metadata and tracer."""
+    return {**case_run_config(state, representation, tracer), **config}
 
 
 def _summary(state: CaseState) -> str:
@@ -169,7 +191,9 @@ def main(
 ) -> int:
     """The command. Prints a summary and returns 0, or prints one error line and returns 1."""
     args = _parse(argv)
+    tracer: LangChainTracer | None = None
     try:
+        tracer = make_tracer(TraceSettings.from_env())  # before anything is opened
         settings = RunSettings.from_env()
         request = CaseRequest(
             npi=args.npi,
@@ -187,12 +211,15 @@ def main(
                     seed_dir=args.seed_dir,
                     trust_path=args.trust_path,
                     supplement_path=args.supplement_path,
+                    tracer=tracer,
                 )
 
         state = run_async(run())
     except Exception as exc:  # noqa: BLE001 - spec C4: any error becomes one "error:" line
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+    finally:
+        flush_tracer(tracer)
     print(_summary(state))
     return 0
 
