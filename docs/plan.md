@@ -5,10 +5,11 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 2 - walking skeleton
-- Next task for Anmol: LangSmith real-key trial (02e); then spec 03-evidence.md (Phase 3)
-- Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
-  empty-sources rule); read `supplement_version` and `rule_origin` in the API
+- Phase: 3 - evidence, first 13 fields
+- Next task for Anmol: 03a planner (docs/specs/03a-planner.md - not written yet);
+  also the LangSmith real-key trial left from 02e
+- Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
+  common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
 
 ## Phases
@@ -45,7 +46,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 - [x] Contract updates: rule origin, supplement_version, NO_SOURCE_RULE   spec: 01c-contract-updates.md (teammate agrees)
 - [x] LangSmith switch: .env.example, docker-compose, pyproject, .gitignore   decision: 003
 
-### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file
+### Phase 2 - walking skeleton (day 3, Anmol)   one spec per file   DONE IN CODE 2026-12-05
 - [x] graph/state.py - the state object   spec: 02a-state.md
 - [x] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
 - [x] graph/checkpointer.py - Postgres checkpoints now, Cosmos later (decision 004)   spec: 02c-checkpointer.md
@@ -54,7 +55,7 @@ Tick the ones you have already done; only the loader is confirmed done.
   - [x] 02d-2 - skeleton steps, run_case, the command   spec: 02d-2-run-case.md
 - [x] graph/tracing.py - one LangSmith trace per case, metadata: case id,
       Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
-Done when: teammate can read the report from their API.
+Done when: teammate can read the report from their API. (Code done; waiting on the teammate.)
 
 ### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md
 - [ ] Trust rules loader (client + supplement) and planner
@@ -119,8 +120,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-04 Anmol: Phase 1b docs copied in; old 02-skeleton.md and
-  feature_spec_template.md deleted; Phase 0 setup items ticked (native, no dev container).
 - 2026-12-04 Anmol: supplement CSV un-ignored in .gitignore; LangSmith switch done
   (config, langsmith dependency, root conftest.py turns tracing off in tests).
 - 2026-12-04 Anmol: spec 00b done - load_trust_supplement, load_active_rules,
@@ -141,3 +140,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   CANNOT_BE_VERIFIED), run_case (new/resume/finished), command; tried on a real NPI with Postgres. Next: 02e.
 - 2026-12-05 Anmol: spec 02e done - tracing.py (own client, hiding forced, anonymizer keeps only
   error type), wired into run_case + command. 567 tests pass. Phase 2 done once teammate reads a report.
+- 2026-12-05 Anmol: Phase 2 done in code (02a-02e). CI fixed: scaffold_panda.py marked executable
+  (ruff EXE001 on Linux had failed every PR since 02a). Handoff: docs/phase-3-handoff.md. Next: 03a planner.
