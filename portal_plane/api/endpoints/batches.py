@@ -1,4 +1,4 @@
-"""The batch view (spec P1 C6): a batch, its providers in order, and its progress."""
+"""The batch view (spec P1 C6) and taking a batch (D1)."""
 
 import asyncio
 from typing import Annotated
@@ -12,6 +12,7 @@ from portal_plane.api.deps import get_settings
 from portal_plane.api.errors import ApiError, ErrorCode
 from portal_plane.api.models import Audit, AuditBatch, AuditCase
 from portal_plane.api.schemas import BatchAnswer, BatchCaseItem, ProgressItem
+from portal_plane.api.services.action_service import take_batch
 from portal_plane.api.services.gold_view import gold_by_npi, provider_name, text_or_none
 from portal_plane.api.settings import PortalSettings
 
@@ -68,4 +69,15 @@ async def get_batch(
     session: Annotated[AsyncSession, Depends(get_session)],
     settings: Annotated[PortalSettings, Depends(get_settings)],
 ) -> BatchAnswer:
+    return await batch_answer(session, settings, batch_id)
+
+
+@router.post("/batches/{batch_id}/take")
+async def post_take(
+    batch_id: str,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[PortalSettings, Depends(get_settings)],
+) -> BatchAnswer:
+    """D1: OPEN → ASSIGNED to the demo reviewer."""
+    await take_batch(session, settings, batch_id)
     return await batch_answer(session, settings, batch_id)

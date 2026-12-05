@@ -267,8 +267,16 @@ async def send_case(
     *,
     retry: bool = False,
 ) -> bool:
-    """Send one case (P1 B4). `retry` also takes a SEND_FAILED case. False if not claimed."""
-    allowed = [SendState.NOT_SENT, SendState.SEND_FAILED] if retry else [SendState.NOT_SENT]
+    """Send one case (P1 B4). False if not claimed.
+
+    `retry` (P1 D6) also takes a SEND_FAILED or SENT case: the caller has checked the
+    case's state is `failed` (spec 09 P1-13). A failed retry keeps the old agent case link.
+    """
+    allowed = (
+        [SendState.NOT_SENT, SendState.SEND_FAILED, SendState.SENT]
+        if retry
+        else [SendState.NOT_SENT]
+    )
     claimed = await _claim(sessions, case_id, allowed)
     if claimed is None:
         return False

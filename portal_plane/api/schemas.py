@@ -14,12 +14,15 @@ __all__ = [
     "CaseFieldsAnswer",
     "CaseItem",
     "ConfidenceItem",
+    "HistoryItem",
     "LatestActionItem",
     "LocationItem",
+    "NewActionBody",
     "NewAuditBody",
     "ProgressItem",
     "ProviderItem",
     "ReviewFinding",
+    "SavedActionAnswer",
     "SourceItem",
 ]
 
@@ -197,3 +200,36 @@ class BatchAnswer(_Answer):
     assignee: str | None
     cases: list[BatchCaseItem]
     progress: ProgressItem
+
+
+# --- Part D: decisions ---
+
+
+class NewActionBody(BaseModel):
+    """P1 D2 body. Values are checked by the service; errors never echo them."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    finding_key: str
+    decision: Literal["ACCEPT", "MODIFY", "OUTREACH", "ESCALATE"]
+    decided_value: str | None = None
+    feedback: str | None = None
+
+
+class SavedActionAnswer(_Answer):
+    """P1 D2 step 9: the updated finding and the batch progress."""
+
+    finding: ReviewFinding
+    progress: ProgressItem
+
+
+class HistoryItem(_Answer):
+    """P1 D4: one saved decision."""
+
+    action_id: str
+    stage: str
+    decision: str
+    decided_value: str | None
+    feedback: str | None
+    reviewer: str
+    created_at: datetime
