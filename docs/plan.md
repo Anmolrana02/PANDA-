@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 7 - case opener, Docker and Azure (Phase 6 done in code 2026-12-05)
-- Next task for Anmol: spec 07 Part B (case opener API), after the Part A PR merges; also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 07 Part C (dispatcher), after the Part B PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -83,7 +83,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 
 ### Phase 7 - guide-style infrastructure (days 12-14)   spec: 07-infra.md
 - [x] Part A: shared contract, case registry, case status
-- [ ] Part B: case opener service and HTTP API
+- [x] Part B: case opener service and HTTP API
 - [ ] Part C: dispatcher, shared runtime, evidence transport seam
 - [ ] Part D: Docker images and the full local stack
 - [ ] Part E: Azure deploy
@@ -126,8 +126,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 05 Part A done - CaseScore/StagedAction + rules 7g-7h, 4 new report columns,
-  store outcome + staged actions (874 tests). DB needs the SQL file re-run. Next: Part B (scoring).
 - 2026-12-05 Anmol: spec 05 Part B done - acl_engine (5 factors, deduction, fatal flag, actions,
   case score) + confidence_policy.json (919 tests; B12 seed: 832 MEDIUM, 168 no score). Next: Part C.
 - 2026-12-05 Anmol: spec 05 Part C done - router (Route, choose_route D8, terminal_status) +
@@ -147,3 +145,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   Phase 6 done in code. Next: Phase 7 spec.
 - 2026-12-05 Anmol: spec 07 Part A done - case opener contract, case registry (leases),
   case status from the checkpoint. Next: Part B (case opener API).
+- 2026-12-05 Anmol: spec 07 Part B done - case opener service and HTTP API on port 8100,
+  fastapi + uvicorn. Next: Part C (dispatcher).

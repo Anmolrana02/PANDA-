@@ -18,8 +18,9 @@ extra quotes and the same columns as the client's trust matrix.
 import csv
 import io
 import json
+import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,12 @@ _FIRST_DATA_LINE = 2  # line 1 is the header
 
 # A bare number between list delimiters, e.g. the 04101 in [04101,04102].
 _BARE_NUMBER = re.compile(r"(?<=[\[,])\s*(-?[0-9][0-9.eE+-]*)\s*(?=[,\]])")
+
+
+def seed_dir_from_env(environ: Mapping[str, str] = os.environ) -> Path:
+    """PANDA_SEED_DIR, the folder with the client CSVs; empty means this folder."""
+    folder = environ.get("PANDA_SEED_DIR", "")
+    return Path(folder) if folder else SEED_DIR
 
 
 def load_gold(seed_dir: Path = SEED_DIR) -> list[Row]:

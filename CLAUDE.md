@@ -181,8 +181,8 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Part A is done
-in code; next: Part B (case opener API). Phase 6 (docs/specs/06-web.md) is done
+Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Parts A-B are
+done in code; next: Part C (dispatcher). Phase 6 (docs/specs/06-web.md) is done
 in code.
 Phase 5 (docs/specs/05-scoring.md, Parts A-D) is done in code: all seven graph
 steps are real. Phase 4 (docs/specs/04-validation.md) is done in code. Phase 2 closes

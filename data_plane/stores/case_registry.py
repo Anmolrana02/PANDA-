@@ -73,6 +73,8 @@ class CaseRegistry(Protocol):
 
     async def get(self, case_id: str) -> AgentCaseRow | None: ...
 
+    async def get_by_request(self, request_id: str) -> AgentCaseRow | None: ...
+
     async def claim(self, owner: str, limit: int, lease_seconds: float) -> list[AgentCaseRow]:
         """Take up to `limit` due or abandoned cases, oldest first; adds one attempt each."""
         ...
@@ -132,9 +134,9 @@ class MemoryCaseRegistry(_LeaseWrites):
         self._rows: dict[str, AgentCaseRow] = {}
 
     async def create_or_get(self, case: NewAgentCase) -> tuple[AgentCaseRow, bool]:
-        for row in self._rows.values():
-            if row.request_id == case.request_id:
-                return row, False
+        existing = await self.get_by_request(case.request_id)
+        if existing is not None:
+            return existing, False
         now = self._clock()
         row = AgentCaseRow(
             **case.model_dump(),
@@ -152,6 +154,9 @@ class MemoryCaseRegistry(_LeaseWrites):
 
     async def get(self, case_id: str) -> AgentCaseRow | None:
         return self._rows.get(case_id)
+
+    async def get_by_request(self, request_id: str) -> AgentCaseRow | None:
+        return next((r for r in self._rows.values() if r.request_id == request_id), None)
 
     async def claim(self, owner: str, limit: int, lease_seconds: float) -> list[AgentCaseRow]:
         require_transition(_D.PENDING, _D.DISPATCHING)
@@ -257,8 +262,18 @@ class PostgresCaseRegistry(_LeaseWrites):
         rows = await self._fetch(_INSERT, case.model_dump())
         if rows:
             return AgentCaseRow.model_validate(rows[0]), True
-        rows = await self._fetch(_BY_REQUEST, (case.request_id,))
-        return AgentCaseRow.model_validate(rows[0]), False
+        existing = await self.get_by_request(case.request_id)
+        if existing is None:  # cannot happen: rows are never deleted
+            raise LookupError("the case recorded for this request id is gone")
+        return existing, False
+
+    async def get_by_request(self, request_id: str) -> AgentCaseRow | None:
+        rows = await self._fetch(_BY_REQUEST, (request_id,))
+        return AgentCaseRow.model_validate(rows[0]) if rows else None
+
+    async def close(self) -> None:
+        """Close the connections early; `open_case_registry` also does it on exit."""
+        await self._pool.close()
 
     async def get(self, case_id: str) -> AgentCaseRow | None:
         rows = await self._fetch(_BY_CASE, (case_id,))
@@ -294,6 +309,7 @@ async def open_case_registry(url: SecretStr) -> AsyncGenerator[PostgresCaseRegis
         min_size=1,
         max_size=POOL_MAX_SIZE,
         kwargs={"autocommit": True, "row_factory": dict_row},
+        timeout=POOL_OPEN_TIMEOUT_SECONDS,  # how long a request waits for a connection
         open=False,
     )
     try:

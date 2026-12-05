@@ -54,7 +54,14 @@ from common.aio import run_async
 from common.evidence import NonEmptyStr, Npi, SourceId
 from common.search_plan import CaseType
 from common.states import AgentCaseState, is_final
-from data_plane.seed.load_seed import SEED_DIR, SUPPLEMENT_PATH, TRUST_PATH, rule_versions
+from data_plane.seed.load_seed import (
+    SEED_DIR,
+    SUPPLEMENT_PATH,
+    TRUST_FILE,
+    TRUST_PATH,
+    rule_versions,
+    seed_dir_from_env,
+)
 from data_plane.stores.directory_store import get_gold_record
 from data_plane.stores.report_store import open_report_store
 
@@ -72,6 +79,11 @@ _REPRESENTATION_VAR = "PANDA_REPRESENTATION"
 _VERSION_KEYS = ("gold_version", "trust_matrix_version", "supplement_version")
 _CASE_ID_HEX_BYTES = 6  # 12 hex characters
 _WEB_SOURCES = frozenset({SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH})
+
+
+def new_case_id() -> str:
+    """'case-' plus 12 random hex characters (the command and the case opener)."""
+    return f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}"
 
 
 class RunConfigError(ValueError):
@@ -271,8 +283,11 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--case-type", choices=[t.value for t in CaseType], default=CaseType.TARGETED.value
     )
-    parser.add_argument("--seed-dir", type=Path, default=SEED_DIR, help="tests and trials only")
-    parser.add_argument("--trust-path", type=Path, default=TRUST_PATH, help="tests/trials only")
+    seed_dir = seed_dir_from_env()
+    parser.add_argument("--seed-dir", type=Path, default=seed_dir, help="tests and trials only")
+    parser.add_argument(
+        "--trust-path", type=Path, default=seed_dir / TRUST_FILE, help="tests/trials only"
+    )
     parser.add_argument(
         "--supplement-path", type=Path, default=SUPPLEMENT_PATH, help="tests/trials only"
     )
@@ -300,7 +315,7 @@ def main(
         web = WebSettings.from_env() if planner.enabled_sources & _WEB_SOURCES else None
         request = CaseRequest(
             npi=args.npi,
-            case_id=args.case_id or f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}",
+            case_id=args.case_id or new_case_id(),
             case_type=CaseType(args.case_type),
         )
 
