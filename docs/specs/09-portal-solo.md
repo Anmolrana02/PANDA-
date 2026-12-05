@@ -118,6 +118,11 @@ P1-12. **Progress table row 6 (C2)** [Anmol, 2026-12-05, step 5]. The case opene
       DISPATCHING while the agent state is still CREATED → pending / waiting_for_worker".
       Otherwise row 7 (worker_on_it, "The agent is working on it", E2E-3) would never show.
       Test C8 uses DISPATCHING + VALIDATING.
+P1-13. **Retry of a case that was sent (D6)** [Anmol, 2026-12-05, step 6]. A case can fail after it
+      was sent: dispatch EXHAUSTED, finished without a report, or unknown to the case opener. Retry
+      therefore also claims a SENT case, and only after the Part C state says `failed`. A retry whose
+      send fails keeps the old agent case link and shows the send error. A retry racing another one
+      finds the case SENDING and gets 409 NOT_RETRYABLE.
 
 ## Corrections to P2 (review screen)
 
@@ -268,3 +273,14 @@ and Azure, which are now steps #10-#11.
   - Gold name helpers moved to `services/gold_view.py` (providers and the batch view use them).
   - Main's web CI was red after #45: it merged before the typecheck fix landed. The fix
     (`next typegen` first) is on this branch.
+- Step 6 (P1 Part D) done in code, 2026-12-05 (plan: `docs/plan/2026-12-05-day9-actions.md`).
+  Notes for later steps:
+  - P1-13 above (retry of a sent case) was decided during this step.
+  - `services/action_service.py` has `_locked_batch` (`FOR UPDATE`), `batch_progress` and
+    `parse_key`. Part E's finish can reuse them.
+  - `fully_actioned` counts any latest action, ESCALATE included, as D2 step 8 says. It is only
+    recomputed when a decision is saved, so a case with no staged findings stays false and the batch
+    progress undercounts it. Step 7 (review screen) should show this correctly, or Part E's finish
+    could set the flag.
+  - Saving answers 201 `{finding, progress}`. Taking answers the batch view. Retry answers the case's
+    fields after the attempt.

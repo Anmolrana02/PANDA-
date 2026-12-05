@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: spec 09 step 6 (P1 Part D, take batch, decisions, history, retry); also hand-check the
+- Next task for Anmol: spec 09 step 7 (P2 Part C, the review screen); also hand-check the
   eval providers, then publish the numbers (Phase 8)
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -109,7 +109,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] 3. P1 Part B - providers, create audit, send cases (real case opener client)
 - [x] 4. P2 Part B - home and new audit
 - [x] 5. P1 Part C - a case's fields
-- [ ] 6. P1 Part D - take batch, decisions, history, retry
+- [x] 6. P1 Part D - take batch, decisions, history, retry
 - [ ] 7. P2 Part C - review workspace
 - [ ] 8. P1 Part E - Finish Batch and Expert Review
 - [ ] 9. P2 Part D - finish batch and Expert Review screen
@@ -140,8 +140,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 07 Part E files done - Bicep, deploy/down scripts (agent only);
-  checked by build and dry run, not deployed. Next: Anmol fills azure.env and deploys.
 - 2026-12-05 Anmol: spec 08 Part A done - picker, checking sheet, labels loader; real list
   of 10 made (130 rows). Next: hand-check them; Part B (the numbers).
 - 2026-12-05 Anmol: spec 08 Part B done - metrics (rates with counts, Wilson, per field,
@@ -160,3 +158,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   create), audit page; 60 Vitest tests; checked through the web server. Next: step 5 (P1 Part C).
 - 2026-12-05 Anmol: spec 09 step 5 (P1 Part C) done - case fields with the progress table (row 6
   corrected, 09 P1-12), review findings, batch view, field_outcome; web CI fix carried. Next: step 6.
+- 2026-12-05 Anmol: spec 09 step 6 (P1 Part D) done - take batch, save decisions (batch row
+  locked), history, retry (sent cases too, 09 P1-13). Next: step 7.
