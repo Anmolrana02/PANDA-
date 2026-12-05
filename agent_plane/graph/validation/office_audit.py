@@ -3,10 +3,12 @@
 Pure, no I/O. Offices match on the cleaned street (without the suite) plus
 the first five zip digits (decision 5). Several Gold candidates are told apart
 by an equal cleaned location name; offices no Gold office has become
-reported-only groups `addr:<street>|<zip5>` (decisions 6 and 14).
+reported-only groups `addr:<street>|<zip5>` (decisions 6 and 14). Web sources
+never add offices: theirs that match no Gold office are dropped (spec 06 C5).
 """
 
 import json
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -27,6 +29,7 @@ from common.validation_report import LocationContext
 from data_plane.stores.directory_store import GoldRecord
 
 __all__ = [
+    "OFFICE_DROPPING_SOURCES",
     "REPORTED_ONLY_PREFIX",
     "OfficeAssignment",
     "OfficeGroup",
@@ -35,6 +38,9 @@ __all__ = [
     "match_offices",
     "office_id_of",
 ]
+
+OFFICE_DROPPING_SOURCES = frozenset({SourceId.PROVIDER_WEBSITE, SourceId.GOOGLE_SEARCH})
+"""Sources that only check Gold offices: a web page may list dozens (spec 06 D9)."""
 
 _ADDRESS_FIELD = "practice_address"
 _LINE1, _ZIP = "provider_address_line_1", "provider_zip"
@@ -67,6 +73,7 @@ class OfficeAssignment(_Frozen):
     office_id: str
     group_id: str | None
     candidates: tuple[str, ...] = ()
+    dropped: bool = False
 
 
 class OfficeMap(_Frozen):
@@ -81,6 +88,17 @@ class OfficeMap(_Frozen):
             if (assignment.source_id, assignment.office_id) == (source_id, office_id):
                 return assignment.group_id
         return None
+
+    def is_dropped(self, source_id: SourceId, office_id: str) -> bool:
+        """True for a web office that matched no Gold office."""
+        return any(
+            a.dropped and (a.source_id, a.office_id) == (source_id, office_id)
+            for a in self.assignments
+        )
+
+    def dropped_counts(self) -> dict[SourceId, int]:
+        """How many offices were dropped, per source."""
+        return dict(Counter(a.source_id for a in self.assignments if a.dropped))
 
 
 @dataclass(frozen=True)
@@ -157,11 +175,14 @@ def _source_offices(assertions: Iterable[EvidenceAssertion]) -> list[_SourceOffi
 def _assign(
     office: _SourceOffice, gold_offices: Sequence[_GoldOffice], reported: dict[str, OfficeGroup]
 ) -> OfficeAssignment:
+    drops = office.source_id in OFFICE_DROPPING_SOURCES
     key = _source_key(office.address)
     if key is None:  # no usable address: ambiguous, between no particular offices
-        return _assignment(office, None)
+        return _assignment(office, None, dropped=drops)
     candidates = [g for g in gold_offices if g.key == key]
     if not candidates:
+        if drops:
+            return _assignment(office, None, dropped=True)
         return _assignment(office, _reported_only(key, office.ref, reported))
     picked = _pick(candidates, company_name(office.ref.location_name or ""))
     if picked is not None:
@@ -203,13 +224,18 @@ def _gold_status(group_id: str, assignments: Sequence[OfficeAssignment]) -> Offi
 
 
 def _assignment(
-    office: _SourceOffice, group_id: str | None, candidates: tuple[str, ...] = ()
+    office: _SourceOffice,
+    group_id: str | None,
+    candidates: tuple[str, ...] = (),
+    *,
+    dropped: bool = False,
 ) -> OfficeAssignment:
     return OfficeAssignment(
         source_id=office.source_id,
         office_id=office.office_id,
         group_id=group_id,
         candidates=candidates,
+        dropped=dropped,
     )
 
 

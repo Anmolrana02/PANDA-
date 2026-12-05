@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "markdown": "# Example Health Group\n\n## Jamie Example, MD\n\nDr. Jamie Example is a primary care physician in Springfield.\nSpecialties: Family Medicine, Sports Medicine.\nLanguages: English, Spanish.\n\n### Example Clinic 1\n10 Example St\nSpringfield, MA 01103\nPhone: (413) 555-0100\nWe are accepting new patients.\n",
+    "metadata": {
+      "statusCode": 200,
+      "sourceURL": "https://clinic.example.org",
+      "url": "https://clinic.example.org/"
+    }
+  }
+}

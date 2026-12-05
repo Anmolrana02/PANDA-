@@ -340,8 +340,10 @@ def test_d8_the_step_refuses_concurrency_below_1() -> None:
 
 def test_d10_build_adapters(tmp_path: Path) -> None:
     with pytest.raises(ValueError) as err:
-        build_adapters(frozenset({CAQH, WEBSITE}), CAQH_MINI, NppesSettings(cache_dir=tmp_path))
-    assert str(err.value) == "no adapter for enabled sources: ['provider_website']"
+        build_adapters(
+            frozenset({CAQH, SourceId.GOOGLE_SEARCH}), CAQH_MINI, NppesSettings(cache_dir=tmp_path)
+        )
+    assert str(err.value) == "no adapter for enabled sources: ['google_search']"
 
     adapters = build_adapters(
         frozenset({CAQH, NPPES}), CAQH_MINI, NppesSettings(cache_dir=tmp_path)

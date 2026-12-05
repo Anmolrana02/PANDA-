@@ -19,6 +19,7 @@ from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from agent_plane.evs.adapters.base import SourceUnavailable
+from agent_plane.graph.tracing import record_numbers
 from agent_plane.graph.validation.normalizers import clean_text, phone_digits
 from common.evidence import NonEmptyStr
 
@@ -37,7 +38,6 @@ __all__ = [
     "ValueKind",
     "appears",
     "ground",
-    "record_numbers",
     "right_person",
 ]
 
@@ -156,15 +156,6 @@ class ExtractSettings(BaseModel):
 
 
 # --- extractors ---
-
-
-async def record_numbers(name: str, numbers: Mapping[str, int]) -> None:
-    """Add a child run to the current trace that holds only these counts, as metadata."""
-
-    async def nothing(_: None) -> None:
-        return None
-
-    await RunnableLambda(nothing, name=name).ainvoke(None, {"metadata": dict(numbers)})
 
 
 class GeminiExtractor:
