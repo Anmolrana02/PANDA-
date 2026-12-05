@@ -55,13 +55,13 @@ panda/
 │   │   ├── validation/
 │   │   │   ├── validation_agent.py
 │   │   │   ├── office_audit.py     # location reconciliation
-│   │   │   ├── normalizers.py      # HAND-WRITTEN
-│   │   │   └── comparators.py      # HAND-WRITTEN
+│   │   │   ├── normalizers.py
+│   │   │   └── comparators.py
 │   │   ├── scoring/
-│   │   │   ├── acl_engine.py       # HAND-WRITTEN
+│   │   │   ├── acl_engine.py
 │   │   │   └── confidence_policy.json   # case bands and deductions only
 │   │   ├── routing/
-│   │   │   └── router.py           # HAND-WRITTEN
+│   │   │   └── router.py
 │   │   └── action/
 │   │       ├── action_staging.py
 │   │       └── outreach.py         # reviewer task, email, terminal state
@@ -159,11 +159,11 @@ Run tests, ruff and mypy before saying a task is finished.
   that they fail, then write the code.
 - Never change or delete a test to make it pass. If a test looks wrong, say so
   and wait. (A test may change only when a feature spec says the rule changed.)
-- Core logic is written by the owner, not generated: the files marked
-  HAND-WRITTEN in the layout. For these, propose an approach and tests, then
-  wait. Boilerplate, models, fixtures and wiring are fine to generate.
+- Claude Code writes all the code, core logic included (spec 04 decision 12).
+  Core logic still follows a feature spec, tests first.
 - Anything in `common/` is a contract between two people. Do not change it
-  without being told both owners agreed.
+  without being told both owners agreed. (Spec 04: Anmol works alone from
+  2026-12-05; Anmol's say-so is enough.)
 - Ask before adding a dependency.
 - One task, one branch, one small pull request. Never commit to `main`.
 - When a task ends, tick it in `docs/plan.md` and add one line to the session
@@ -181,7 +181,8 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 4 - validation, first 13 fields. Next task: write docs/specs/04-validation.md.
+Phase 4 - validation, all 24 fields with rules (docs/specs/04-validation.md, one PR
+per part). Part A done; next task: Part B (normalizers and comparators).
 Phase 3 (docs/specs/03-evidence.md, Parts A-D) is done in code. Phase 2 closes
 when the teammate reads a report from their API.
 (Update this line when the phase changes.)

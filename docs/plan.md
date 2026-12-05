@@ -5,9 +5,9 @@ One line per task; tick it when its tests pass and its PR is merged.
 
 ## Now
 
-- Phase: 4 - validation, first 13 fields (Phase 3 done in code 2026-12-05)
-- Next task for Anmol: write and review docs/specs/04-validation.md (after the
-  Part D PR merges); also the LangSmith real-key trial left from 02e
+- Phase: 4 - validation, all 24 fields with rules (Phase 3 done in code 2026-12-05)
+- Next task for Anmol: spec 04-validation.md Part B (normalizers and comparators),
+  after the Part A PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -62,9 +62,11 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 - [x] CAQH CSV adapter   Part B
 - [x] NPPES adapter with recorded fixtures   Part C
 
-### Phase 4 - validation, first 13 fields (days 6-8, Anmol)   spec: 04-validation.md
-- [ ] Normalizers and comparators for the first-build fields
-- [ ] Validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
+### Phase 4 - validation, all 24 fields with rules (days 6-8, Anmol)   spec: 04-validation.md
+- [x] Part A: reason codes NOT_COMPARABLE, AMBIGUOUS_MATCH (contract)
+- [ ] Part B: normalizers and comparators
+- [ ] Part C: office matching
+- [ ] Part D: validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
 
 ### Phase 5 - scoring, routing, ledger (days 8-9, Anmol)   spec: 05-scoring.md
 - [ ] Scoring engine with golden tests
@@ -120,8 +122,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 02b done - build_case_graph (7 async steps passed in, uncompiled),
-  EXPECTED_STATUS + StepContractError, crash keeps case resumable. 473 tests pass. Next: 02c.
 - 2026-12-05 Anmol: spec 02c done (Part A common/aio.py run_async; Part B checkpointer:
   memory/postgres/cosmos-refused, AsyncPostgresSaver on a pool, docker Postgres 16, CI service).
   496 tests pass with Postgres (B15 limit 20 s on Windows). Teammate to agree on aio.py. Next: 02d.
@@ -142,3 +142,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 - 2026-12-05 Anmol: spec 03 Part D done - retrieve_core + collect step (semaphore, plan order,
   UNAVAILABLE on source failure), wired into run_case + command; real NPI end to end. 662 tests pass.
   Phase 3 done in code. Next: write 04-validation.md.
+- 2026-12-05 Anmol: spec 04 Part A done - ReasonCode NOT_COMPARABLE + AMBIGUOUS_MATCH (CANNOT_BE_VERIFIED);
+  mentor questions 12-13; "hand-written" notes removed (decision 12). 667 tests pass. Next: Part B.

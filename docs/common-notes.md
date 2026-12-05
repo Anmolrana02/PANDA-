@@ -265,6 +265,13 @@ Main rules (the spec numbers 19):
   - Each BY_LOCATION row's group, and its `location_context`, must match the SET entry's.
 - Reason codes must fit the status, from the `ALLOWED_REASONS` table. FATAL_FLAW
   allows any reason except NO_SOURCE_RULE.
+- Spec 04 Part A added two CANNOT_BE_VERIFIED reasons:
+  - `NOT_COMPARABLE`: Gold and the sources use words that can't be compared
+    (e.g. degree: Gold holds licences like LICSW, CAQH degrees like MSW; CAQH
+    npi_type "Both");
+  - `AMBIGUOUS_MATCH`: a source office matched more than one Gold office, or the
+    source didn't say which office (e.g. CAQH office_languages not listed per office).
+  Being in the FATAL_FLAW set too follows from "any reason except NO_SOURCE_RULE".
 - Rule 20 (01c): NO_SOURCE_RULE goes only with CANNOT_BE_VERIFIED and only on
   the 5 PENDING_MENTOR fields; every row of a PENDING_MENTOR field must be
   CANNOT_BE_VERIFIED + NO_SOURCE_RULE.
