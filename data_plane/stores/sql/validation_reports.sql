@@ -15,3 +15,11 @@ CREATE TABLE IF NOT EXISTS validation_reports (
     validated_at         timestamptz NOT NULL,
     saved_at             timestamptz NOT NULL DEFAULT now()
 );
+
+-- Spec 05 Part A: the case result, read by the portal from the same row.
+-- All nullable, so rows saved before spec 05 stay valid. Teammate: P1 rule A5
+-- means a new migration re-runs this file; every statement is safe to repeat.
+ALTER TABLE validation_reports ADD COLUMN IF NOT EXISTS route text;
+ALTER TABLE validation_reports ADD COLUMN IF NOT EXISTS case_score double precision;
+ALTER TABLE validation_reports ADD COLUMN IF NOT EXISTS coverage double precision;
+ALTER TABLE validation_reports ADD COLUMN IF NOT EXISTS staged_actions jsonb;

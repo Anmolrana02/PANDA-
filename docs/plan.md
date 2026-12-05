@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 5 - scoring, routing, ledger (Phase 4 done in code 2026-12-05)
-- Next task for Anmol: write and review docs/specs/05-scoring.md (after the spec 04
-  Part D PR merges); also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 05-scoring.md Part B (scoring engine), after the Part A
+  PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -69,9 +69,10 @@ Done when: teammate can read the report from their API. (Code done; waiting on t
 - [x] Part D: validation node emits real findings; PENDING_MENTOR fields get NO_SOURCE_RULE
 
 ### Phase 5 - scoring, routing, ledger (days 8-9, Anmol)   spec: 05-scoring.md
-- [ ] Scoring engine with golden tests
-- [ ] Router with guardrails
-- [ ] Ledger write, terminal state last
+- [x] Part A: state (CaseScore, StagedAction, rules 7g-7h) and store (outcome, staged actions)
+- [ ] Part B: scoring engine with golden tests
+- [ ] Part C: router with guardrails, action staging
+- [ ] Part D: the four real steps, ledger write, terminal state last
 
 ### Phase 6 - web evidence, locations, team-rule fields (days 10-12, Anmol)   spec: 06-web.md
 - [ ] Firecrawl adapter with LLM extraction; cache scraped pages
@@ -122,8 +123,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 02e done - tracing.py (own client, hiding forced, anonymizer keeps only
-  error type), wired into run_case + command. 567 tests pass. Phase 2 done once teammate reads a report.
 - 2026-12-05 Anmol: Phase 2 done in code (02a-02e). CI fixed: scaffold_panda.py marked executable
   (ruff EXE001 on Linux had failed every PR since 02a). Handoff: docs/phase-3-handoff.md. Next: 03a planner.
 - 2026-12-05 Anmol: spec 03 Part A done - eva_planner (PANDA_ENABLED_SOURCES, build_search_plan,
@@ -143,3 +142,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   passes: 1,556 of 2,867 CAQH offices matched). Next: Part D (validation step).
 - 2026-12-05 Anmol: spec 04 Part D done - VALIDATE writes real findings (847 tests; D13 seed: 11,161
   CONFIRMED / 10,947 DISCREPANCY / 48,794 CANNOT_BE_VERIFIED rows). Phase 4 done in code. Next: spec 05.
+- 2026-12-05 Anmol: spec 05 Part A done - CaseScore/StagedAction + rules 7g-7h, 4 new report columns,
+  store outcome + staged actions (874 tests). DB needs the SQL file re-run. Next: Part B (scoring).
