@@ -382,6 +382,21 @@ NPPES adapter.
   - Extra tests 04c (DISCREPANCY + AMBIGUOUS_MATCH refused) and 04d (the allowed
     table holds the new codes only under CANNOT_BE_VERIFIED).
   - CLAUDE.md keeps the `common/` rule, noting Anmol's say-so is enough now.
-- [ ] Part B
+- [x] Part B (2026-12-05, branch `feat/04b-comparators`). Defaults Claude filled in
+  (plan `docs/plan/2026-12-05-day5-comparators.md`):
+  - gender: NPPES "F"/"M" read as FEMALE/MALE;
+  - practice_locations has no comparator (office matching, Part C): `compare` raises;
+  - text that parses as JSON is read as its text leaves (nulls skipped); other text,
+    like CAQH `{8:30 AM, ...}`, is one value;
+  - word-overlap values split on `|` and `;`, never on commas; a value with only stop
+    words matches only on equal `clean_text`;
+  - names ignore spaces too; provider_name / practice_address text that is not a
+    JSON object raises `ValueError`;
+  - hours: a day with only one time counts as no hours; unreadable pieces skipped;
+  - provider_suffix "OTHER" on either side → NOT_COMPARABLE.
+  Real-data trial (Gold vs CAQH, 832 providers, counts only): npi_type 388 MATCH /
+  443 NOT_COMPARABLE; degree 408 / 418 NOT_COMPARABLE; specialty 815 / 13 MISMATCH /
+  4 NOT_COMPARABLE; provider_name 827 / 4 MISMATCH / 1 GOLD_MISSING_PART. For Part D:
+  776 providers have no CAQH languages while Gold says English (an empty case, D2).
 - [ ] Part C
 - [ ] Part D
