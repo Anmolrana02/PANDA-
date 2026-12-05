@@ -51,6 +51,8 @@ def _env(**overrides: str) -> dict[str, str]:
         "DATABASE_URL": "postgresql://panda:S3cretPW@localhost:5432/panda",
         "PANDA_REPRESENTATION": "HPHC",
         "PANDA_DEMO_REVIEWER": "tester",
+        "CASE_OPENER_URL": "http://127.0.0.1:1",
+        "CASE_OPENER_API_KEY": "test-key-0123456789",
     }
     env.update(overrides)
     return env
