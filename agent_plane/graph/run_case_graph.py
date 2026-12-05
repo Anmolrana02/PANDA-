@@ -23,9 +23,10 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import BaseModel, ConfigDict
 
 from agent_plane.graph.checkpointer import open_checkpointer
+from agent_plane.graph.eva.eva_planner import PlannerSettings, make_plan_step
 from agent_plane.graph.langgraph_flow import build_case_graph
 from agent_plane.graph.skeleton_steps import ReportSaver, make_skeleton_steps
-from agent_plane.graph.state import CaseState
+from agent_plane.graph.state import CaseState, NodeName
 from agent_plane.graph.tracing import (
     TraceSettings,
     case_run_config,
@@ -33,7 +34,7 @@ from agent_plane.graph.tracing import (
     make_tracer,
 )
 from common.aio import run_async
-from common.evidence import NonEmptyStr, Npi
+from common.evidence import NonEmptyStr, Npi, SourceId
 from common.search_plan import CaseType
 from common.states import is_final
 from data_plane.seed.load_seed import SEED_DIR, SUPPLEMENT_PATH, TRUST_PATH, rule_versions
@@ -105,6 +106,7 @@ async def run_case(
     saver: BaseCheckpointSaver[Any],
     store: ReportSaver,
     representation: str,
+    enabled_sources: frozenset[SourceId],
     seed_dir: Path = SEED_DIR,
     trust_path: Path = TRUST_PATH,
     supplement_path: Path = SUPPLEMENT_PATH,
@@ -114,9 +116,12 @@ async def run_case(
 
     Every graph call (new case or resume) is traced with `case_run_config`; a
     finished case returned as saved runs nothing, so it makes no trace.
+    PLAN_EVIDENCE is the real planner (spec 03 Part A); the other steps are
+    still the skeleton's.
     """
     gold = get_gold_record(request.npi, seed_dir)
     steps = make_skeleton_steps(gold, representation, store)
+    steps[NodeName.PLAN_EVIDENCE] = make_plan_step(enabled_sources, trust_path, supplement_path)
     graph = build_case_graph(steps).compile(checkpointer=saver)
     config: Any = {"configurable": {"thread_id": request.case_id}}
     current = {"gold_version": gold.gold_version, **rule_versions(trust_path, supplement_path)}
@@ -195,6 +200,7 @@ def main(
     try:
         tracer = make_tracer(TraceSettings.from_env())  # before anything is opened
         settings = RunSettings.from_env()
+        planner = PlannerSettings.from_env()
         request = CaseRequest(
             npi=args.npi,
             case_id=args.case_id or f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}",
@@ -208,6 +214,7 @@ def main(
                     saver=saver,
                     store=store,
                     representation=settings.representation,
+                    enabled_sources=planner.enabled_sources,
                     seed_dir=args.seed_dir,
                     trust_path=args.trust_path,
                     supplement_path=args.supplement_path,

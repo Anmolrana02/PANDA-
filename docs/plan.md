@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 3 - evidence, first 13 fields
-- Next task for Anmol: 03a planner (docs/specs/03a-planner.md - not written yet);
-  also the LangSmith real-key trial left from 02e
+- Next task for Anmol: spec 03-evidence.md Part B (adapter interface + CAQH adapter),
+  after the Part A PR merges; also the LangSmith real-key trial left from 02e
 - Next task for <TEAMMATE>: read a saved report from the API (closes Phase 2); agree to
   common/aio.py (02c) and the validation_reports table (02d-1); review the 02e PR
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -58,7 +58,7 @@ Tick the ones you have already done; only the loader is confirmed done.
 Done when: teammate can read the report from their API. (Code done; waiting on the teammate.)
 
 ### Phase 3 - evidence, first 13 fields (days 4-6, Anmol)   spec: 03-evidence.md
-- [ ] Trust rules loader (client + supplement) and planner
+- [x] Trust rules loader (client + supplement) and planner   Part A
 - [ ] CAQH CSV adapter
 - [ ] NPPES adapter with recorded fixtures
 
@@ -120,8 +120,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-04 Anmol: supplement CSV un-ignored in .gitignore; LangSmith switch done
-  (config, langsmith dependency, root conftest.py turns tracing off in tests).
 - 2026-12-04 Anmol: spec 00b done - load_trust_supplement, load_active_rules,
   rule_versions; is_active must be true/false (new test 12). 382 tests pass. Next: 01c.
 - 2026-12-04 Anmol: spec 01c done (Parts A-D, one commit each) - CLIENT_RULE/TEAM_RULE/
@@ -142,3 +140,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   error type), wired into run_case + command. 567 tests pass. Phase 2 done once teammate reads a report.
 - 2026-12-05 Anmol: Phase 2 done in code (02a-02e). CI fixed: scaffold_panda.py marked executable
   (ruff EXE001 on Linux had failed every PR since 02a). Handoff: docs/phase-3-handoff.md. Next: 03a planner.
+- 2026-12-05 Anmol: spec 03 Part A done - eva_planner (PANDA_ENABLED_SOURCES, build_search_plan,
+  plan step with RuleVersionMismatch), wired into run_case + command. 587 tests pass with Postgres. Next: Part B.
