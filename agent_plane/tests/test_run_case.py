@@ -25,6 +25,7 @@ from agent_plane.graph.run_case_graph import (
 )
 from agent_plane.graph.skeleton_steps import make_skeleton_steps
 from agent_plane.graph.state import CaseState
+from agent_plane.tests.fake_adapters import fake_adapters
 from common.aio import run_async
 from common.evidence import SourceId
 from common.states import AgentCaseState
@@ -103,6 +104,7 @@ def _run(
             trust_path=TRUST,
             supplement_path=SUPPLEMENT,
             enabled_sources=ENABLED,
+            adapters=fake_adapters(),
         )
     )
 
@@ -252,7 +254,8 @@ def test_c9_the_command_saves_a_report_in_postgres(
         monkeypatch.setenv(name, TEST_PG_URL)
     monkeypatch.setenv("CHECKPOINT_BACKEND", "postgres")
     monkeypatch.setenv("PANDA_REPRESENTATION", REPRESENTATION)
-    monkeypatch.setenv("PANDA_ENABLED_SOURCES", "caqh,nppes")
+    # CAQH only: an NPPES task would call the real registry from a test.
+    monkeypatch.setenv("PANDA_ENABLED_SOURCES", "caqh")
     case_id = f"case-{uuid4().hex[:12]}"
 
     code = main(["--npi", TWO_LOCATIONS, "--case-id", case_id, *_rule_options()])

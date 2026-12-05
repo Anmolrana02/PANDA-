@@ -19,6 +19,7 @@ from agent_plane.graph.eva.eva_planner import (
 from agent_plane.graph.langgraph_flow import Step
 from agent_plane.graph.run_case_graph import CaseRequest, run_case
 from agent_plane.graph.state import CaseState
+from agent_plane.tests.fake_adapters import fake_adapters
 from common.aio import run_async
 from common.evidence import DataGroup, SourceId
 from common.field_catalog import all_fields
@@ -298,6 +299,7 @@ def test_a14_run_case_saves_the_planners_plan() -> None:
             trust_path=FIXTURE_TRUST,
             supplement_path=SUPPLEMENT_PATH,
             enabled_sources=CAQH_NPPES,
+            adapters=fake_adapters(),
         )
     )
 

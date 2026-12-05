@@ -486,9 +486,9 @@ bundles), plus the real CAQH adapter on caqh_mini.
 - [x] Part B: fixture, tests B1-B9 failing, base.py + caqh.py; PR
 - [x] Part C: record 4 NPPES replies with the tool, made-up check, tests
       C1-C10 failing, nppes.py; PR
-- [ ] Part D: tests D1-D9 failing, retrieve_core.py + evidence_agent.py,
+- [x] Part D: tests D1-D9 failing, retrieve_core.py + evidence_agent.py,
       wiring; try one real NPI end to end; PR
-- [ ] Each part: ruff, ruff format, mypy (strict), pytest pass
+- [x] Each part: ruff, ruff format, mypy (strict), pytest pass
 
 ## Out of scope
 
@@ -561,6 +561,26 @@ bundles), plus the real CAQH adapter on caqh_mini.
     `.env.example` waits for Part D. C10 `live` reads `PANDA_LIVE_NPPES_NPI`; it
     passed once against the real registry.
   - `.cache` was already in `.gitignore`. `httpx>=0.29.0` added to pyproject.
+- Part D done 2026-12-05 (branch `feat/03d-collect`). Agreed:
+  - `run_case(adapters=..., concurrency=4)`: adapters required, concurrency
+    defaults to `DEFAULT_CONCURRENCY`.
+  - `PANDA_EVIDENCE_CONCURRENCY` unset or empty = 4; otherwise ASCII digits >= 1.
+  - D5's "refuses an enabled source with no adapter" is `build_adapters` in
+    run_case_graph.py (test D10); it cannot happen through the setting today.
+    The adapters are built before the saver and store open; NPPES is closed in a
+    `finally`.
+  - When one task raises a bug, the other running tasks are cancelled and the error
+    goes up unchanged.
+  - Shared fake adapter `agent_plane/tests/fake_adapters.py`. Existing tests pass
+    `adapters=fake_adapters()`; C9 (command end to end) uses
+    `PANDA_ENABLED_SOURCES=caqh` so no test calls the real NPPES.
+  - Extra tests D10 (`build_adapters`), D11 (`retrieve` refuses a bundle for another
+    case, source, group or correlation id).
+  - Real trial, one Gold NPI, CAQH + NPPES, Postgres: HITL_PENDING; caqh:identity
+    5 FOUND / 4 NO_VALUE / 1 UNAVAILABLE (role), nppes:identity 5 FOUND,
+    caqh:location 30 FOUND / 6 NO_VALUE / 3 AMBIGUOUS (3 offices).
+  - `[project].version` not bumped: Phase 2 has not closed yet.
+- **Phase 3 is done in code.** Next: Phase 4, `docs/specs/04-validation.md` (not written).
 
 - Phase 4 (04-validation.md) uses these bundles: normalizers and comparators
   for the first 13 fields, office matching (CAQH offices to Gold offices, by
