@@ -37,6 +37,11 @@ Two files, same columns, read together (decision 002):
 - `data_plane/policy/trust_supplement.csv` - our rules for fields the client
   matrix does not cover. Committed. A client rule always wins.
 
+## Containers
+
+The agent container holds the case opener, the dispatcher and the graph in one
+process (spec 07 D2); the dispatcher can also run alone.
+
 ## Stores and services
 
 | Store | Holds | Local | Cloud |
@@ -113,11 +118,12 @@ panda/
 │   ├── case_opener/
 │   │   ├── app.py                      # HTTP entry: open a case
 │   │   ├── service.py                  # validate NPI, pin versions, create case
-│   │   └── dispatcher.py               # hand the case to the graph, retry
+│   │   └── dispatcher.py               # claim cases, run the graph, retry (same container)
 │   ├── graph/
 │   │   ├── langgraph_flow.py           # nodes and edges
 │   │   ├── state.py                    # the state object passed between nodes
 │   │   ├── run_case_graph.py           # run one case
+│   │   ├── runtime.py                  # open once what running cases needs
 │   │   ├── checkpointer.py             # checkpoints: Postgres now, Cosmos later (decision 004)
 │   │   ├── tracing.py                  # LangSmith: hide inputs/outputs, run name + metadata per case
 │   │   ├── eva/
@@ -138,6 +144,7 @@ panda/
 │   │       └── outreach.py             # reviewer task, email, terminal state
 │   ├── evs/                            # the only code allowed to call the internet
 │   │   ├── worker.py                   # receives evidence requests
+│   │   ├── transport.py                # graph -> adapters; Service Bus later (decision 006)
 │   │   ├── retrieve_core.py            # picks the adapter, handles errors
 │   │   ├── llm_extract.py              # Gemini: page text -> structured values
 │   │   └── adapters/

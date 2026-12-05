@@ -3,8 +3,8 @@
 A SourceUnavailable from the adapter becomes a bundle of UNAVAILABLE
 assertions with the reason (decision 17): the case goes on. Any other
 exception is a bug in our code and goes up unchanged, so the case stops and
-stays resumable (02b). Adapters run in-process for now; in Phase 7 this is
-where the Service Bus round trip goes.
+stays resumable (02b). `transport.py` calls this; in spec 07 Part F a Service Bus
+transport takes that place.
 """
 
 from agent_plane.evs.adapters.base import (

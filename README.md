@@ -51,7 +51,7 @@ the row's `staged_actions` lists one task per finding that isn't CONFIRMED
 (ESCALATE, OUTREACH, REVIEW or VERIFY). PANDA never changes the directory.
 With CAQH and NPPES only, most real cases land in `needs_review` (spec 05 D8).
 
-### Case opener (spec 07 Part B)
+### Case opener and dispatcher (spec 07 Parts B-C)
 
 The HTTP API the portal uses to open a case and ask how it is going. Set
 `CASE_OPENER_API_KEY` (a secret you make up, at least 16 characters; the portal
@@ -66,11 +66,18 @@ uv run --env-file .env python -m agent_plane.case_opener     # http://127.0.0.1:
 |---|---|
 | `POST /api/v1/cases` `{request_id, npi, gold_version?}` | 201 new case, 200 the same request again |
 | `GET /api/v1/cases/{agent_case_id}` | agent state, dispatch state, attempts |
-| `GET /health` | `{"status": "ok", "dispatcher": "off"}`; 503 if Postgres is down |
+| `GET /health` | `{"status": "ok", "dispatcher": "running"}` (or `off`, `not configured: ...`); 503 if Postgres is down |
 
 The two `/api` calls need the header `X-Panda-Key`. The message shapes are in
-`common/case_opener_contract.py`. **Cases stay PENDING** until the dispatcher
-(Part C) exists. It listens on this machine only unless `--host` says otherwise.
+`common/case_opener_contract.py`. The dispatcher inside it
+runs the opened cases, so it also needs the settings of the `run_case` command
+(`PANDA_REPRESENTATION`, `PANDA_ENABLED_SOURCES`, `DATABASE_URL`, source keys);
+if one is missing, `/health` names it and cases stay PENDING. A failed case is
+tried up to 3 times. Set `PANDA_DISPATCHER_ENABLED=false` to run it separately
+with `uv run --env-file .env python -m agent_plane.case_opener.dispatcher`.
+Evidence sources are called in the same process for now (decision 006): "only
+EVS talks to the internet" is true in the code, not yet enforced by the
+network. It listens on this machine only unless `--host` says otherwise.
 
 ### Web sources (spec 06, decision 005)
 

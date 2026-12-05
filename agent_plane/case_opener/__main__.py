@@ -7,9 +7,11 @@ loop. It listens on this machine only unless `--host` says otherwise.
 """
 
 import argparse
+import logging
 import os
 import sys
 from collections.abc import Mapping, Sequence
+from contextlib import nullcontext
 
 import psycopg
 import uvicorn
@@ -20,15 +22,31 @@ from agent_plane.case_opener.app import (
     create_app,
     open_services,
 )
+from agent_plane.case_opener.dispatcher import (
+    DispatcherConfigError,
+    DispatcherHost,
+    DispatcherSettings,
+    dispatcher_owner,
+)
+from agent_plane.graph.runtime import open_runtime
 from common.aio import run_async
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8100  # the portal API uses 8000
 
 
-async def _serve(settings: CaseOpenerSettings, host: str, port: int) -> None:
+async def _serve(
+    settings: CaseOpenerSettings, environ: Mapping[str, str], host: str, port: int
+) -> None:
+    dispatch = DispatcherSettings.from_env(environ)
     async with open_services(settings) as (registry, saver):
-        app = create_app(settings, registry=registry, saver=saver)
+        dispatcher = DispatcherHost(
+            registry,
+            lambda: open_runtime(environ, open_saver=lambda: nullcontext(saver)),
+            dispatch,
+            dispatcher_owner(),
+        )
+        app = create_app(settings, registry=registry, saver=saver, dispatcher=dispatcher)
         await uvicorn.Server(uvicorn.Config(app, host=host, port=port)).serve()
 
 
@@ -38,9 +56,12 @@ def main(argv: Sequence[str] | None = None, *, environ: Mapping[str, str] = os.e
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # its lines show URLs with NPIs
     try:
-        run_async(_serve(CaseOpenerSettings.from_env(environ), args.host, args.port))
-    except CaseOpenerConfigError as error:
+        settings = CaseOpenerSettings.from_env(environ)
+        run_async(_serve(settings, environ, args.host, args.port))
+    except (CaseOpenerConfigError, DispatcherConfigError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     except (psycopg.Error, OSError, TimeoutError) as error:  # PoolTimeout is a psycopg error

@@ -437,6 +437,20 @@ F6. New settings then: `PANDA_EVIDENCE_TRANSPORT` (`inprocess` default /
   - For Part C: nothing in the registry caps attempts, so a case that crashes
     the process every time would be reclaimed for ever. The dispatcher must
     exhaust a claimed case whose attempts exceed the maximum.
+- Part C done (2026-12-05): `graph/runtime.py`, `evs/transport.py`,
+  `case_opener/dispatcher.py`; the run_case command uses the runtime.
+  - Adapters are built new for every case, not once (C1 said once): the web
+    adapters remember each case's page read, which would grow for ever and
+    give a retried case its old failed read back.
+  - A case claimed more than the maximum number of times is exhausted
+    ("TooManyAttempts: out of retries") without running.
+  - A refused lease renewal cancels that run.
+  - A missing setting → `/health` "not configured: ..." until restarted; other
+    start failures → "not running: <type>", tried again every 10 s.
+  - `create_app(..., dispatcher=DispatcherHost)` replaces B2's `runtime`.
+  - httpx's request log is turned down: its lines hold NPPES URLs with NPIs.
+  - Local trial passed (CAQH only, tracing off: PENDING → DONE, HITL_PENDING;
+    no NPI or key in the log; trial rows deleted).
 
 ## Out of scope
 
