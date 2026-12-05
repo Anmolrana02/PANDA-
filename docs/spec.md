@@ -211,3 +211,10 @@ Plan, bundle and report all carry `trust_matrix_version` and
    copy for now.)
 9. We trace to LangSmith (cloud) with inputs and outputs hidden. Is any
    provider data allowed in traces, or is hidden-only correct?
+10. Each report entry has a data_group. Our catalog and trust rules have none,
+    and the client's reports use different groups for the same field (e.g.
+    degree: attestation 91 times, identity 26 times). How is it chosen? For
+    now we use IDENTITY for provider fields and LOCATION for location fields
+    (spec 02d-2).
+11. Is 'HPHC' the right representation name for our reports, and are there
+    others? (Setting `PANDA_REPRESENTATION`, spec 02d-2.)

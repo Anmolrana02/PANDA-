@@ -1,1 +1,201 @@
-"""Runs the graph for one case, resuming from the last checkpoint if there is one."""
+"""Run one case through the graph, and the command that does it (spec 02d-2 Part B).
+
+    uv run python -m agent_plane.graph.run_case_graph --npi <NPI> [--case-id <id>]
+
+The thread id is the case id. A new case starts from CREATED; a case that
+started but did not finish is resumed from its last saved step (only if its
+pinned versions are unchanged); a finished case is returned as saved. A crash
+reaches the caller and leaves the case resumable. Printed text shows only the
+last four digits of an NPI.
+"""
+
+import argparse
+import os
+import secrets
+import sys
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
+from pathlib import Path
+from typing import Any, Self
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from pydantic import BaseModel, ConfigDict
+
+from agent_plane.graph.checkpointer import open_checkpointer
+from agent_plane.graph.langgraph_flow import build_case_graph
+from agent_plane.graph.skeleton_steps import ReportSaver, make_skeleton_steps
+from agent_plane.graph.state import CaseState
+from common.aio import run_async
+from common.evidence import NonEmptyStr, Npi
+from common.search_plan import CaseType
+from common.states import is_final
+from data_plane.seed.load_seed import SEED_DIR, SUPPLEMENT_PATH, TRUST_PATH, rule_versions
+from data_plane.stores.directory_store import get_gold_record
+from data_plane.stores.report_store import open_report_store
+
+__all__ = [
+    "CaseRequest",
+    "PinnedVersionChanged",
+    "RunConfigError",
+    "RunSettings",
+    "main",
+    "run_case",
+]
+
+_REPRESENTATION_VAR = "PANDA_REPRESENTATION"
+_VERSION_KEYS = ("gold_version", "trust_matrix_version", "supplement_version")
+_CASE_ID_HEX_BYTES = 6  # 12 hex characters
+
+
+class RunConfigError(ValueError):
+    """A required run setting is missing."""
+
+
+class PinnedVersionChanged(Exception):
+    """A started case pinned versions that are no longer current, so it can't be resumed."""
+
+
+class CaseRequest(BaseModel):
+    """Which case to run."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    npi: Npi
+    case_id: NonEmptyStr
+    case_type: CaseType = CaseType.TARGETED
+
+
+class RunSettings(BaseModel):
+    """Settings for running a case."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    representation: NonEmptyStr
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] = os.environ) -> Self:
+        """Read PANDA_REPRESENTATION. Refuses it when missing or empty."""
+        representation = environ.get(_REPRESENTATION_VAR, "")
+        if not representation:
+            raise RunConfigError(f"set {_REPRESENTATION_VAR} (the directory view name, e.g. HPHC)")
+        return cls(representation=representation)
+
+
+def _check_resumable(saved: CaseState, request: CaseRequest, current: dict[str, str]) -> None:
+    """A started case may resume only for the same NPI and the same pinned versions."""
+    if saved.npi != request.npi:
+        raise ValueError("this case id belongs to a different npi")
+    changed = [key for key in _VERSION_KEYS if getattr(saved, key) != current[key]]
+    if changed:
+        raise PinnedVersionChanged(
+            f"case {saved.case_id}: pinned versions changed since it started: {changed}"
+        )
+
+
+async def run_case(
+    request: CaseRequest,
+    *,
+    saver: BaseCheckpointSaver[Any],
+    store: ReportSaver,
+    representation: str,
+    seed_dir: Path = SEED_DIR,
+    trust_path: Path = TRUST_PATH,
+    supplement_path: Path = SUPPLEMENT_PATH,
+) -> CaseState:
+    """Run, resume or return one case. The caller opens and closes saver and store."""
+    gold = get_gold_record(request.npi, seed_dir)
+    steps = make_skeleton_steps(gold, representation, store)
+    graph = build_case_graph(steps).compile(checkpointer=saver)
+    config: Any = {"configurable": {"thread_id": request.case_id}}
+    current = {"gold_version": gold.gold_version, **rule_versions(trust_path, supplement_path)}
+
+    snapshot = await graph.aget_state(config)
+    if snapshot.values:
+        saved = CaseState.model_validate(snapshot.values)
+        if is_final(saved.status):
+            return saved
+        _check_resumable(saved, request, current)
+        result = await graph.ainvoke(None, config)
+    else:
+        start = CaseState(
+            case_id=request.case_id,
+            npi=request.npi,
+            case_type=request.case_type,
+            gold_version=current["gold_version"],
+            trust_matrix_version=current["trust_matrix_version"],
+            supplement_version=current["supplement_version"],
+        )
+        result = await graph.ainvoke(start, config)
+    return CaseState.model_validate(result)
+
+
+def _summary(state: CaseState) -> str:
+    """One short summary. The NPI shows only its last four digits."""
+    report = state.report
+    return "\n".join(
+        [
+            f"case:    {state.case_id}",
+            f"npi:     ...{state.npi[-4:]}",
+            f"status:  {state.status}",
+            f"route:   {state.route}",
+            f"report:  {report.report_id if report else None}",
+            f"entries: {len(report.validations) if report else 0}",
+        ]
+    )
+
+
+def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run one provider's case through the graph.")
+    parser.add_argument("--npi", required=True, help="the provider's 10-digit NPI")
+    parser.add_argument("--case-id", help="continue this case; a new id is made if left out")
+    parser.add_argument(
+        "--case-type", choices=[t.value for t in CaseType], default=CaseType.TARGETED.value
+    )
+    parser.add_argument("--seed-dir", type=Path, default=SEED_DIR, help="tests and trials only")
+    parser.add_argument("--trust-path", type=Path, default=TRUST_PATH, help="tests/trials only")
+    parser.add_argument(
+        "--supplement-path", type=Path, default=SUPPLEMENT_PATH, help="tests/trials only"
+    )
+    return parser.parse_args(argv)
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    open_saver: Callable[[], AbstractAsyncContextManager[BaseCheckpointSaver[Any]]] = (
+        open_checkpointer
+    ),
+    open_store: Callable[[], AbstractAsyncContextManager[ReportSaver]] = open_report_store,
+) -> int:
+    """The command. Prints a summary and returns 0, or prints one error line and returns 1."""
+    args = _parse(argv)
+    try:
+        settings = RunSettings.from_env()
+        request = CaseRequest(
+            npi=args.npi,
+            case_id=args.case_id or f"case-{secrets.token_hex(_CASE_ID_HEX_BYTES)}",
+            case_type=CaseType(args.case_type),
+        )
+
+        async def run() -> CaseState:
+            async with open_saver() as saver, open_store() as store:
+                return await run_case(
+                    request,
+                    saver=saver,
+                    store=store,
+                    representation=settings.representation,
+                    seed_dir=args.seed_dir,
+                    trust_path=args.trust_path,
+                    supplement_path=args.supplement_path,
+                )
+
+        state = run_async(run())
+    except Exception as exc:  # noqa: BLE001 - spec C4: any error becomes one "error:" line
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(_summary(state))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

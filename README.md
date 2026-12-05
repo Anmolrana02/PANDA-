@@ -15,6 +15,17 @@ docker compose up -d        # local Postgres 16 (portal + checkpoints)
 uv run pytest               # all tests
 ```
 
+### Run one case (walking skeleton, spec 02d-2)
+
+```
+docker compose exec -T postgres psql -U panda -d panda < data_plane/stores/sql/validation_reports.sql
+# set CHECKPOINT_BACKEND, CHECKPOINT_POSTGRES_URL, DATABASE_URL, PANDA_REPRESENTATION (see .env.example)
+uv run python -m agent_plane.graph.run_case_graph --npi <NPI> [--case-id <id>] [--case-type COVERAGE]
+```
+
+The same `--case-id` again continues a crashed case, or returns a finished
+one as saved. The output shows only the last four digits of the NPI.
+
 ### Postgres and checkpoints (decision 004)
 
 - One `postgres:16` container serves both planes: portal tables in database

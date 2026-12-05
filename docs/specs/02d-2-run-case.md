@@ -291,11 +291,11 @@ real ones). These options are for tests and local trials only.
 
 ## Tasks
 
-- [ ] Part A: tests A1-A14 failing, then skeleton_steps.py
-- [ ] Part B: tests C1-C10 failing, then run_case_graph.py
-- [ ] Try the command on a real NPI with local Postgres
-- [ ] ruff, ruff format, mypy (strict), pytest all pass
-- [ ] Docs from the Files list; tick 02d in docs/plan.md, session log line
+- [x] Part A: tests A1-A14 failing, then skeleton_steps.py
+- [x] Part B: tests C1-C10 failing, then run_case_graph.py
+- [x] Try the command on a real NPI with local Postgres
+- [x] ruff, ruff format, mypy (strict), pytest all pass
+- [x] Docs from the Files list; tick 02d in docs/plan.md, session log line
 
 ## Out of scope
 
@@ -314,6 +314,15 @@ real ones). These options are for tests and local trials only.
 - The test-only options `--seed-dir`, `--trust-path`, `--supplement-path`.
 
 ## Notes for the next session
+
+- Built 2026-12-05. Additions the spec didn't name:
+  - `main(argv, *, open_saver, open_store)`: keyword-only factories with the
+    real defaults, so test C10 runs without Postgres.
+  - gold_mini got a third provider (`1000000303`, 2 offices with no address,
+    one named) for test A9; the 02d-1 lines are unchanged.
+- Tried for real: first Gold NPI, Postgres backend, then the same case id
+  again (returned as saved, still one row), then an unknown NPI (one error
+  line, exit 1).
 
 - 02e (tracing): `run_case` passes a LangSmith run name `case-<case_id>` and
   metadata (case_id, gold_version, trust_matrix_version, supplement_version)
