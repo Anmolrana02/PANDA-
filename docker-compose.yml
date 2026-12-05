@@ -1,7 +1,8 @@
 # Local services. Start with: docker compose up -d
 # Postgres serves both owners: portal tables in database "panda", LangGraph
-# checkpoints in "panda_checkpoints" (decision 004). Neo4j and the Service Bus
-# emulator are added in their own phases. No Cosmos emulator (decision 004).
+# checkpoints in "panda_checkpoints" (decision 004). Neo4j holds the knowledge
+# graph (spec 06 Part E). The Service Bus emulator is added in its own phase.
+# No Cosmos emulator (decision 004).
 services:
   postgres:
     image: postgres:16
@@ -22,5 +23,19 @@ services:
       timeout: 5s
       retries: 10
 
+  neo4j:
+    image: neo4j:5
+    environment:
+      # The image's first user is always "neo4j". The password is taken from
+      # .env on the first start and then stays with the volume.
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-panda-local-only}
+    ports:
+      # This machine only: the graph holds NPIs.
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+
 volumes:
   postgres-data:
+  neo4j-data:

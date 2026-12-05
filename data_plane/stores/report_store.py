@@ -60,6 +60,7 @@ SELECT report_id, case_id, practitioner_npi, gold_version, trust_matrix_version,
 FROM validation_reports
 """
 _BY_CASE = _SELECT + "WHERE case_id = %s"
+_CASE_IDS = "SELECT case_id FROM validation_reports ORDER BY validated_at, case_id"
 _BY_REPORT = _SELECT + "WHERE report_id = %s"
 _OUTCOME_BY_CASE = "SELECT route, case_score, coverage FROM validation_reports WHERE case_id = %s"
 _OUTCOME_BY_REPORT = (
@@ -189,6 +190,12 @@ class ReportStore:
         async with self._pool.connection() as conn:
             row = await (await conn.execute(_BY_CASE, (case_id,))).fetchone()
         return None if row is None else ValidationReport.model_validate(row)
+
+    async def list_case_ids(self) -> list[str]:
+        """Every saved case's id, oldest report first."""
+        async with self._pool.connection() as conn:
+            rows = await (await conn.execute(_CASE_IDS)).fetchall()
+        return [row["case_id"] for row in rows]
 
     async def get_outcome(self, case_id: str) -> CaseOutcome | None:
         """The saved outcome for a case; None if there is no row or no outcome in it."""

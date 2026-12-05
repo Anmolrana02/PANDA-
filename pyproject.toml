@@ -12,6 +12,7 @@ dependencies = [
     "langgraph>=1.2.25",
     "langgraph-checkpoint-postgres>=3.2.1",
     "langsmith>=0.16.8",
+    "neo4j>=6.4.1",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
 ]
@@ -29,6 +30,7 @@ markers = [
     "live: calls a real external service (skipped by default)",
     "seed: reads the real seed CSVs (skipped when they are absent, e.g. in CI)",
     "postgres: needs a real Postgres (PANDA_TEST_POSTGRES_URL)",
+    "neo4j: needs a real Neo4j (NEO4J_TEST_URI, NEO4J_PASSWORD)",
 ]
 addopts = "-m 'not live'"
 

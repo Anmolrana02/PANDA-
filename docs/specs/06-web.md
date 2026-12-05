@@ -443,6 +443,21 @@ For Parts B-D:
     and 7 were dropped. Provider Website had a task for 3 and found nothing. No
     route changed; case scores moved by 0.015 or less. Values were not checked
     against the pages by hand.
+- Part E done (2026-12-05): `data_plane/kg/` (schema, loader, queries), neo4j
+  in docker-compose (this machine only), `neo4j==6.4.1`,
+  `ReportStore.list_case_ids()`.
+  - `Provider.case_id` is the newest report's case; relationships are keyed by
+    case, so an older load never overwrites. Queries read the newest case only.
+  - Compose sets only the password (the image's first user is always `neo4j`),
+    with a local fallback so `docker compose up -d` works without one.
+  - Gold office addresses come from Gold, and only while its version equals the
+    report's; 'addr:' offices use their own key.
+  - "Offices only CAQH knows about" lists every reported-only office with its
+    sources. "Disagree" means: an office reported by one source but not by
+    another that reported offices for the provider.
+  - `neo4j` test passed locally (not run in CI). Real load: 6 local reports, 3
+    providers, same counts after a second load; reported-only 1 row, the other
+    two queries 0 rows.
 
 ## Out of scope
 
