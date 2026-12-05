@@ -26,7 +26,7 @@ strict = true
 markers = [
     "live: calls a real external service (skipped by default)",
     "seed: reads the real seed CSVs (skipped when they are absent, e.g. in CI)",
-    "postgres: needs a real Postgres (CHECKPOINT_TEST_POSTGRES_URL)",
+    "postgres: needs a real Postgres (PANDA_TEST_POSTGRES_URL)",
 ]
 addopts = "-m 'not live'"
 

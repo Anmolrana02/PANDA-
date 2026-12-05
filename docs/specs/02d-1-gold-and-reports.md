@@ -228,11 +228,12 @@ case id / report id where needed.
 
 ## Tasks
 
-- [ ] Part A: tests A1-A13 failing, then directory_store.py
-- [ ] Part B: SQL file (teammate agrees), tests B1-B12 failing, then report_store.py
-- [ ] Run the `postgres` tests against local Postgres
-- [ ] ruff, ruff format, mypy (strict), pytest all pass
-- [ ] Tick 02d-1 in docs/plan.md, session log line
+- [x] Part A: tests A1-A13 failing, then directory_store.py
+- [x] Part B: SQL file, tests B1-B12 failing, then report_store.py
+- [ ] Part B: teammate agrees to the table
+- [x] Run the `postgres` tests against local Postgres
+- [x] ruff, ruff format, mypy (strict), pytest all pass
+- [x] Tick 02d-1 in docs/plan.md, session log line
 
 ## Out of scope
 
@@ -254,6 +255,11 @@ case id / report id where needed.
   02c).
 
 ## Notes for the next session
+
+- Built 2026-12-05. Additions the spec didn't name: `ReportStore.closed`
+  (read-only, for test B12); B11 opens the store with
+  `options=-csearch_path=<empty schema>` so a missing table can be shown on the
+  one test database.
 
 - 02d-2: the skeleton steps read `get_gold_record`, build a 29-field report
   (real Gold values, every row CANNOT_BE_VERIFIED, pending fields

@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: 2 - walking skeleton
-- Next task for Anmol: write docs/specs/02d-run-case.md, then 02d run_case_graph.py
+- Next task for Anmol: write docs/specs/02d-2 (skeleton steps, run_case, the command), then build it
 - Next task for <TEAMMATE>: review the 01c PR (common/ change, incl. v3
   empty-sources rule); read `supplement_version` and `rule_origin` in the API
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -50,6 +50,8 @@ Tick the ones you have already done; only the loader is confirmed done.
 - [x] graph/langgraph_flow.py - seven stub nodes and edges   spec: 02b-flow.md
 - [x] graph/checkpointer.py - Postgres checkpoints now, Cosmos later (decision 004)   spec: 02c-checkpointer.md
 - [ ] graph/run_case_graph.py - one NPI end to end, valid (fake) report with all 29 fields   spec: 02d-run-case.md
+  - [x] 02d-1 - read Gold (directory_store), save reports (report_store)   spec: 02d-1-gold-and-reports.md
+  - [ ] 02d-2 - skeleton steps, run_case, the command
 - [ ] graph/tracing.py - one LangSmith trace per case, metadata: case id,
       Gold version, trust-matrix version, supplement version   spec: 02e-tracing.md
 Done when: teammate can read the report from their API.
@@ -136,3 +138,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 - 2026-12-05 Anmol: spec 02c done (Part A common/aio.py run_async; Part B checkpointer:
   memory/postgres/cosmos-refused, AsyncPostgresSaver on a pool, docker Postgres 16, CI service).
   496 tests pass with Postgres (B15 limit 20 s on Windows). Teammate to agree on aio.py. Next: 02d.
+- 2026-12-05 Anmol: spec 02d-1 done - get_gold_record (gold_version = file SHA-256), report_store on
+  Postgres (validation_reports.sql shared, teammate to agree); PANDA_TEST_POSTGRES_URL. 523 tests pass. Next: 02d-2.
