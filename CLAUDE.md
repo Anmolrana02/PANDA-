@@ -181,6 +181,6 @@ Run tests, ruff and mypy before saying a task is finished.
 
 ## Current phase
 
-Phase 1b - updates before the skeleton (specs 00b, 01c, LangSmith switch).
-Then Phase 2 - walking skeleton, one spec per file (02a-02e).
+Phase 2 - walking skeleton: specs 02a-02e coded; done when the teammate reads
+a report from their API. Then Phase 3 - evidence, first 13 fields (03-evidence.md).
 (Update this line when the phase changes.)

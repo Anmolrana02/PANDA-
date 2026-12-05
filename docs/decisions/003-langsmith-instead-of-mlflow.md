@@ -29,8 +29,16 @@ Save as `docs/decisions/003-langsmith-instead-of-mlflow.md`.
   (add it explicitly so the version is pinned).
 - `.gitignore`: remove the `mlruns/` and `mlartifacts/` lines.
 - `agent_plane/graph/tracing.py`: build the run config for one case: run name
-  `case-<case_id>`, tags `["panda", "skeleton"]`, metadata `case_id`,
-  `gold_version`, `trust_matrix_version`, `supplement_version`.
+  `case-<case_id>`, tags `["panda"]`, metadata `case_id`, `gold_version`,
+  `trust_matrix_version`, `supplement_version`, `code_version` (from
+  pyproject.toml), `case_type`, `npi_last4`, `representation`.
+  *Changed by spec 02e (2026-12-05): the `"skeleton"` tag is dropped and the
+  code version moves to metadata.*
+- Error messages are hidden too (spec 02e): `tracing.py` builds its own
+  LangSmith client with `hide_inputs=True`, `hide_outputs=True` forced in
+  code (whatever `.env` says), and an `anonymizer` that turns every error
+  into `"<ErrorType>: message hidden"`. Input/output hiding alone does not
+  hide error text.
 - `agent_plane/eval/run_eval.py`: run the hand-checked set with LangSmith's
   `evaluate`, one experiment per code version.
 - CLAUDE.md, spec.md, plan.md, architecture.md updated on 2026-12-04.

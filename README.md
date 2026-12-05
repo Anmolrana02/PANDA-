@@ -26,6 +26,18 @@ uv run python -m agent_plane.graph.run_case_graph --npi <NPI> [--case-id <id>] [
 The same `--case-id` again continues a crashed case, or returns a finished
 one as saved. The output shows only the last four digits of the NPI.
 
+### Tracing (LangSmith, decision 003 and spec 02e)
+
+- Off unless `LANGSMITH_TRACING=true`. Then `LANGSMITH_API_KEY` is required
+  (the command refuses to start without it). `LANGSMITH_PROJECT` defaults
+  to `panda`.
+- Each case run makes one trace, `case-<case_id>`, with the 7 steps, their
+  timing and our metadata (case id, the three pinned versions, code version,
+  case type, the NPI's last four digits, representation).
+- Never sent: step inputs and outputs (hidden in code), error messages (only
+  the error type, e.g. `RuntimeError: message hidden`), secrets from the
+  environment. Tests never send to LangSmith.
+
 ### Postgres and checkpoints (decision 004)
 
 - One `postgres:16` container serves both planes: portal tables in database
