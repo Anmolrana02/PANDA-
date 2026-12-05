@@ -34,11 +34,11 @@ from agent_plane.graph.tracing import (
 )
 from agent_plane.tests.fake_adapters import fake_adapters
 from common.aio import run_async
-from common.evidence import SourceId
+from common.evidence import AssertionStatus, SourceId
 from common.search_plan import CaseType
 from common.states import AgentCaseState
 from common.validation_report import ValidationReport
-from data_plane.seed.load_seed import SUPPLEMENT_PATH
+from data_plane.seed.load_seed import SUPPLEMENT_PATH, load_gold
 from data_plane.stores.report_store import CaseOutcome, SaveResult
 
 REPO = Path(__file__).parents[2]
@@ -412,3 +412,51 @@ def test_t18_the_command_refuses_tracing_without_a_key(
     assert errors[0].startswith("error: TraceConfigError: ")
     assert opened == []
     assert list(saver.list(None)) == []
+
+
+# --- T19: what a reviewer of a trace sees (spec 08-eval D3) ---
+
+
+def test_t19_a_case_trace_shows_versions_and_sources_and_no_provider_data(
+    fake_langsmith: tuple[str, _Recorder],
+) -> None:
+    endpoint, recorder = fake_langsmith
+    tracer = _tracer(endpoint)
+    npi = "1000000101"
+
+    try:
+        final = run_async(
+            run_case(
+                CaseRequest(npi=npi, case_id="case-t19"),
+                saver=InMemorySaver(serde=make_serializer()),
+                store=FakeStore(),
+                representation=REPRESENTATION,
+                seed_dir=GOLD_MINI,
+                trust_path=TRUST,
+                supplement_path=SUPPLEMENT,
+                enabled_sources=frozenset({SourceId.CAQH, SourceId.NPPES}),
+                adapters=fake_adapters(),
+                tracer=tracer,
+            )
+        )
+    finally:
+        flush_tracer(tracer)
+
+    sent = recorder.uploads()
+    for key in (*METADATA_KEYS, "policy_version"):
+        assert f'"{key}"'.encode() in sent, key
+    for value in (final.gold_version, final.trust_matrix_version, final.supplement_version):
+        assert value.encode() in sent
+    assert re.findall(rb'"name":\s*"evidence-sources"', sent)
+    for source in ("caqh", "nppes"):
+        answers = sum(
+            a.status is not AssertionStatus.UNAVAILABLE
+            for bundle in final.evidence_bundles
+            if bundle.source_id.value == source
+            for a in bundle.assertions
+        )
+        assert re.search(rf'"{source}_answers":\s*{answers}\b'.encode(), sent), source
+        assert re.search(rf'"{source}_unavailable":\s*0\b'.encode(), sent), source
+    gold = next(row for row in load_gold(GOLD_MINI) if row["npi"] == npi)
+    for hidden in (npi, str(gold["first_name"]), str(gold["last_name"])):
+        assert hidden.encode() not in sent, hidden

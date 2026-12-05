@@ -268,6 +268,19 @@ The "first 10" numbers in the new results line up with today's.
     nothing for upload.
   - A failed case means no numbers and no result file.
 
+- Part D done (2026-12-05): `export.py`, `demo_run.py`.
+  - D3 as it really is: a trace shows web page counts and Gemini token counts,
+    but no cost, and showed nothing for CAQH or NPPES. The collect step now adds
+    `evidence-sources` (answers and unavailable per source; "not found" counts
+    as an answer).
+  - `export` refuses when nothing is labelled, and when its text would hold a
+    10-digit number. `docs/eval-results.md` is made by the first real export.
+  - `demo_run` talks to an opener that is already running and uses its sources.
+  - Demo pass on 5 eval providers, CAQH only: all 5 ended HITL_PENDING. Their
+    traces held the versions, the 7 steps and `evidence-sources`, with no
+    inputs, outputs or NPI-like numbers. Gemini calls were not exercised.
+- Still open: publishing the numbers, after the hand check.
+
 ## Checked facts (2026-12-05)
 
 1. `validation.csv` (the client's sample reports) can't serve as labels:

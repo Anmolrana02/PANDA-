@@ -17,7 +17,8 @@ from agent_plane.evs.adapters.base import EvidenceRequest
 from agent_plane.evs.transport import EvidenceTransport
 from agent_plane.graph.langgraph_flow import Step
 from agent_plane.graph.state import CaseState, move_to
-from common.evidence import EvidenceBundle
+from agent_plane.graph.tracing import record_numbers
+from common.evidence import AssertionStatus, EvidenceBundle
 from common.search_plan import SourceTask
 from common.states import AgentCaseState
 
@@ -71,9 +72,24 @@ def make_collect_step(transport: EvidenceTransport, concurrency: int) -> Step:
             if task.source_id not in transport.sources:
                 raise ValueError(f"no adapter for source {task.source_id.value}")
         bundles = await _run_all(state, plan.tasks, transport, concurrency)
+        await record_numbers("evidence-sources", _source_counts(bundles))
         return {"status": move_to(state, AgentCaseState.RETRIEVING), "evidence_bundles": bundles}
 
     return collect_evidence
+
+
+def _source_counts(bundles: tuple[EvidenceBundle, ...]) -> dict[str, int]:
+    """Per source called: answers and unavailable answers, for the case trace."""
+    counts: dict[str, int] = {}
+    for bundle in bundles:
+        source = bundle.source_id.value
+        missing = sum(a.status is AssertionStatus.UNAVAILABLE for a in bundle.assertions)
+        for name, number in (
+            (f"{source}_answers", len(bundle.assertions) - missing),
+            (f"{source}_unavailable", missing),
+        ):
+            counts[name] = counts.get(name, 0) + number
+    return counts
 
 
 async def _run_all(

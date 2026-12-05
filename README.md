@@ -6,6 +6,63 @@ Audits a health insurer's provider directory: one case per provider NPI,
 evidence from approved sources, deterministic scoring, human review.
 See `docs/spec.md` and `docs/architecture.md`.
 
+## How it works
+
+One case per provider runs seven steps in a LangGraph graph:
+
+plan evidence -> collect -> validate -> score -> route -> write ledger -> outreach
+
+- Only the evidence adapters (`agent_plane/evs/`) call the internet: CAQH (a
+  local file), the NPPES registry, and optionally provider websites and web
+  search, where Gemini reads values out of page text.
+- Validation, scoring and routing are plain deterministic code. Which source may
+  be used and what it weighs come from the trust rules, never from the code.
+- Uncertain findings go to a reviewer. PANDA never changes the directory.
+
+## How good is it?
+
+<!-- eval:start -->
+Not measured yet: the hand check of the first providers is in progress.
+<!-- eval:end -->
+
+## How the evaluation works
+
+- A fixed list of providers (10 now, 20 later) is checked by hand: for 13 fields
+  each, is the directory's value right today? The person does not see the
+  agent's answers. Guide: `docs/eval-labelling-guide.md`.
+- The agent runs the same providers. CONFIRMED means "the directory is right",
+  DISCREPANCY or FATAL_FLAW "it is wrong", CANNOT_BE_VERIFIED "no answer".
+- Published numbers: how often it answers and is right then (with a 95% range),
+  how many wrong values it catches, how often its flags and fixes are right, and
+  how many cases it closed automatically despite a wrong value (must be 0).
+- To grow to 20: `pick_providers --count 20`, `label_sheet`, fill the new rows,
+  `run_eval --count 20`. Earlier answers are kept, and "first 10" stays comparable.
+
+```
+uv run --env-file .env python -m agent_plane.eval.run_eval --sources caqh,nppes
+uv run python -m agent_plane.eval.export --latest   # docs/eval-results.md and the block above
+```
+
+## Demo
+
+Five providers through the case opener and dispatcher on your machine. It needs
+the eval set (`data_plane/eval/eval_set.csv`), `CASE_OPENER_API_KEY` (at least 16
+characters) in `.env`, and the report table (see "Run one case").
+
+```
+docker compose up -d postgres
+# first terminal: name the sources, or .env may switch on web sources, which cost credits
+PANDA_ENABLED_SOURCES=caqh,nppes uv run --env-file .env python -m agent_plane.case_opener
+# second terminal
+uv run --env-file .env python -m agent_plane.eval.demo_run --count 5
+```
+
+In PowerShell set the sources first: `$env:PANDA_ENABLED_SOURCES='caqh,nppes'`.
+
+It prints each case's state, route, score, coverage and number of staged actions.
+Most cases ending HITL_PENDING (a reviewer must look) is expected: the CAQH data
+is old. The cases and their reports stay in your local database.
+
 ## Local setup
 
 ```
@@ -197,6 +254,11 @@ to that service. Real-database test:
 - Never sent: step inputs and outputs (hidden in code), error messages (only
   the error type, e.g. `RuntimeError: message hidden`), secrets from the
   environment. Tests never send to LangSmith.
+- A reviewer of a trace sees: the steps and their timing; the versions the case
+  was pinned to; `evidence-sources`, per source how many results came back
+  ("not found" included) and how many were unavailable; for web sources, page counts and each Gemini call with its
+  token counts. Cost is not shown (LangSmith leaves that column empty), and no
+  provider data is there.
 
 ### Postgres and checkpoints (decision 004)
 
