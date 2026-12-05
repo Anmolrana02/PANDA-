@@ -343,7 +343,7 @@ def test_d10_build_adapters(tmp_path: Path) -> None:
         build_adapters(
             frozenset({CAQH, SourceId.GOOGLE_SEARCH}), CAQH_MINI, NppesSettings(cache_dir=tmp_path)
         )
-    assert str(err.value) == "no adapter for enabled sources: ['google_search']"
+    assert str(err.value) == "enabled web sources need web settings: ['google_search']"
 
     adapters = build_adapters(
         frozenset({CAQH, NPPES}), CAQH_MINI, NppesSettings(cache_dir=tmp_path)

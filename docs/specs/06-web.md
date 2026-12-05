@@ -426,6 +426,23 @@ For Parts B-D:
     them, so all 23 website fields were NOT_FOUND (route needs_review, score
     0.7009). In Gold 449 of 458 web addresses are home pages, so Provider
     Website is likely to give little evidence.
+- Part D done (2026-12-05): `google_search.py` (`firecrawl-search-v1`),
+  decision 005, README "Web sources", `record_web.py --query`. Both web adapters
+  now share the `WebAdapter` flow in `web_common.py` and one Gemini extractor.
+  - Beyond this spec [Anmol, plan]: each page gets an equal share of the
+    `PANDA_LLM_MAX_CHARS` limit, starting shortly before the first mention of the
+    surname (`page_shares`), instead of cutting the joined text at the end.
+  - Search results are cached, empty ones too; a search whose every page failed
+    is not. No results is NOT_FOUND "no search results".
+  - Existing test changed: `test_d10_build_adapters` now expects a web source
+    without web settings to be refused.
+  - Reply fixture is hand-written from Firecrawl's documented `data.web` shape.
+    `live` search passed.
+  - Trial, 5 real providers: search found 6 to 15 values each (1 to 4 pages);
+    of the compared values 10 agreed and 3 differed; 4 web offices matched Gold
+    and 7 were dropped. Provider Website had a task for 3 and found nothing. No
+    route changed; case scores moved by 0.015 or less. Values were not checked
+    against the pages by hand.
 
 ## Out of scope
 

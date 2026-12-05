@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://directory.example.org/jamie-example",
+        "title": "Jamie Example, MD",
+        "markdown": "# Jamie Example, MD\n\nDr. Jamie Example is a primary care physician in Springfield, MA 01103.\nFamily Medicine.\n\n10 Example St\nPhone: (413) 555-0100\n",
+        "metadata": {"statusCode": 200}
+      },
+      {
+        "url": "https://elsewhere.example.org/jamie-example",
+        "title": "Jamie Example, dentist",
+        "markdown": "# Jamie Example\n\nJamie Example is a dentist in Portland, OR 97201.\nPhone: (503) 555-0199\n",
+        "metadata": {"statusCode": 200}
+      }
+    ]
+  },
+  "creditsUsed": 4
+}

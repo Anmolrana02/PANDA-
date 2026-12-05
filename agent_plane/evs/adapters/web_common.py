@@ -1,14 +1,18 @@
 """What the web adapters share (spec 06-web Parts C and D).
 
-Settings, the page cache (D7), the Firecrawl call with retries, and the one
-table that turns grounded ProviderFacts into evidence assertions (C4).
+Settings, the page cache (D7), the Firecrawl call with retries, the one table
+that turns grounded ProviderFacts into evidence assertions (C4), and
+`WebAdapter`: get pages, keep those naming the provider (D11), extract, ground.
+Page text is untrusted data.
 """
 
 import asyncio
 import hashlib
+import json
 import os
 import re
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import MappingProxyType
@@ -17,19 +21,30 @@ from typing import Any, Self
 import httpx
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
-from agent_plane.evs.adapters.base import EvidenceRequest, field_text
+from agent_plane.evs.adapters.base import (
+    EvidenceRequest,
+    SourceUnavailable,
+    field_text,
+    make_bundle,
+)
 from agent_plane.evs.llm_extract import (
+    DEFAULT_MAX_CHARS,
+    Extractor,
     ExtractSettings,
     OfficeFacts,
     ProviderFacts,
     Quoted,
     ValueKind,
     appears,
+    ground,
+    right_person,
 )
+from agent_plane.graph.tracing import record_numbers
 from common.evidence import (
     MAX_RAW_VALUE_LENGTH,
     AssertionStatus,
     EvidenceAssertion,
+    EvidenceBundle,
     LocationRef,
     NonEmptyStr,
     QualityLabel,
@@ -41,20 +56,27 @@ __all__ = [
     "DEFAULT_CACHE_DAYS",
     "DEFAULT_CACHE_DIR",
     "FIRECRAWL_SCRAPE_URL",
+    "FIRECRAWL_SEARCH_URL",
     "FIRECRAWL_TIMEOUT_SECONDS",
     "NOT_NAMED_DETAIL",
+    "CollectedPages",
     "FetchedPage",
     "FirecrawlError",
     "PageCache",
+    "SearchResults",
     "Wait",
+    "WebAdapter",
     "WebConfigError",
     "WebSettings",
     "facts_to_assertions",
     "firecrawl_post",
+    "page_markdown",
+    "page_shares",
     "unfound_assertions",
 ]
 
 FIRECRAWL_SCRAPE_URL = "https://api.firecrawl.dev/v2/scrape"
+FIRECRAWL_SEARCH_URL = "https://api.firecrawl.dev/v2/search"
 FIRECRAWL_TIMEOUT_SECONDS = 60.0
 RETRY_WAITS: tuple[float, ...] = (1.0, 3.0)
 """Seconds to wait before the second and third attempt (the NPPES rule)."""
@@ -117,8 +139,18 @@ class FetchedPage(BaseModel):
     fetched_at: AwareDatetime
 
 
+class SearchResults(BaseModel):
+    """One search's result pages (maybe none) and the results that failed."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    pages: tuple[FetchedPage, ...]
+    failures: tuple[str, ...] = ()
+    fetched_at: AwareDatetime
+
+
 class PageCache:
-    """`<cache_dir>/web/<sha256 of the key>.json`, reused for `days` days."""
+    """`<cache_dir>/web/<sha256 of the URL or query>.json`, reused for `days` days."""
 
     def __init__(self, cache_dir: Path, days: int) -> None:
         self._folder = cache_dir / "web"
@@ -133,11 +165,29 @@ class PageCache:
             page = FetchedPage.model_validate_json(self._path(url).read_text(encoding="utf-8"))
         except (OSError, ValidationError):
             return None
-        return page if datetime.now(UTC) - page.fetched_at < self._keep else None
+        return page if self._fresh(page.fetched_at) else None
 
     def put(self, page: FetchedPage) -> None:
+        self._write(page.url, page)
+
+    def get_search(self, query: str) -> SearchResults | None:
+        """The saved results of a search, under the same rules as `get`."""
+        try:
+            text = self._path(query).read_text(encoding="utf-8")
+            found = SearchResults.model_validate_json(text)
+        except (OSError, ValidationError):
+            return None
+        return found if self._fresh(found.fetched_at) else None
+
+    def put_search(self, query: str, results: SearchResults) -> None:
+        self._write(query, results)
+
+    def _fresh(self, fetched_at: datetime) -> bool:
+        return datetime.now(UTC) - fetched_at < self._keep
+
+    def _write(self, key: str, value: BaseModel) -> None:
         self._folder.mkdir(parents=True, exist_ok=True)
-        self._path(page.url).write_text(page.model_dump_json(), encoding="utf-8")
+        self._path(key).write_text(value.model_dump_json(), encoding="utf-8")
 
 
 # --- Firecrawl ---
@@ -186,6 +236,20 @@ def _reply(response: httpx.Response) -> dict[str, Any]:
     if not isinstance(reply, dict) or reply.get("success") is not True:
         raise FirecrawlError("scrape failed")
     return reply
+
+
+def page_markdown(item: object) -> str:
+    """A scraped page's markdown; FirecrawlError for a failed or empty page."""
+    if not isinstance(item, Mapping):
+        raise FirecrawlError("scrape failed")
+    metadata = item.get("metadata")
+    status = metadata.get("statusCode") if isinstance(metadata, Mapping) else None
+    if isinstance(status, int) and status >= 400:
+        raise FirecrawlError(f"page status {status}")
+    markdown = item.get("markdown")
+    if not isinstance(markdown, str) or not markdown.strip():
+        raise FirecrawlError("empty page")
+    return markdown
 
 
 # --- facts to evidence (C4) ---
@@ -401,3 +465,156 @@ def _location_ref(office: OfficeFacts, office_id: str) -> LocationRef:
         location_name=office.name,
         practice_location_id=office_id,
     )
+
+
+# --- the shared flow: pages, right person, extraction, grounding ---
+
+
+def page_shares(pages: Sequence[FetchedPage], last_name: str, max_chars: int) -> str:
+    """The pages joined under separator lines, at most `max_chars` long.
+
+    Every page gets an equal share (a short page leaves its rest to the others);
+    a cut page starts shortly before its first mention of the last name.
+    """
+    headers = [f"--- page: {page.url} ---\n" for page in pages]
+    gap = "\n\n"
+    room = max_chars - sum(map(len, headers)) - len(gap) * (len(pages) - 1)
+    parts = [""] * len(pages)
+    shortest_first = sorted(range(len(pages)), key=lambda i: len(pages[i].markdown))
+    for left, index in zip(range(len(pages), 0, -1), shortest_first, strict=True):
+        text = _excerpt(pages[index].markdown, last_name, max(0, room // left))
+        parts[index] = headers[index] + text
+        room -= len(text)
+    return gap.join(parts)[:max_chars]
+
+
+def _excerpt(markdown: str, last_name: str, size: int) -> str:
+    if len(markdown) <= size:
+        return markdown
+    found = markdown.lower().find(last_name.lower())
+    start = max(0, min(found - size // 4, len(markdown) - size)) if found >= 0 else 0
+    return markdown[start : start + size]
+
+
+@dataclass(frozen=True)
+class CollectedPages:
+    """What an adapter got for one case, before the right-person check."""
+
+    pages: tuple[FetchedPage, ...]
+    failures: tuple[str, ...]
+    url: str
+    """What NOT_FOUND assertions point at."""
+    empty_detail: str = NOT_NAMED_DETAIL
+
+
+@dataclass(frozen=True)
+class _Read:
+    """What one case's pages said."""
+
+    pages: tuple[FetchedPage, ...]
+    facts: ProviderFacts
+    note: str | None
+    url: str
+    empty_detail: str
+
+
+class WebAdapter:
+    """A source that reads web pages. A subclass says how to get its pages.
+
+    The identity and location tasks of one case share one fetch and one
+    extraction.
+    """
+
+    source_id: SourceId
+    adapter_version: str
+    is_search: bool = False
+    """True: a page must also show the NPI or an office zip or city (D11)."""
+
+    def __init__(
+        self,
+        api_key: SecretStr,
+        cache_dir: Path,
+        extractor: Extractor,
+        client: httpx.AsyncClient | None = None,
+        cache_days: int = DEFAULT_CACHE_DAYS,
+        wait: Wait = asyncio.sleep,
+        max_chars: int = DEFAULT_MAX_CHARS,
+    ) -> None:
+        self._api_key = api_key
+        self._cache = PageCache(cache_dir, cache_days)
+        self.extractor = extractor
+        self._owns_client = client is None
+        self._client = client or httpx.AsyncClient(timeout=FIRECRAWL_TIMEOUT_SECONDS)
+        self._wait = wait
+        self._max_chars = max_chars
+        self._reads: dict[tuple[str, str], asyncio.Task[_Read]] = {}
+
+    async def aclose(self) -> None:
+        """Close the HTTP client (only if this adapter created it) and the extractor."""
+        if self._owns_client:
+            await self._client.aclose()
+        close = getattr(self.extractor, "aclose", None)
+        if close is not None:
+            await close()
+
+    async def collect(self, params: Mapping[str, str]) -> CollectedPages:
+        """The pages for a task's search params."""
+        raise NotImplementedError
+
+    async def fetch(self, request: EvidenceRequest) -> EvidenceBundle:
+        """One bundle for the request's task, from the case's shared page read."""
+        params = request.task.search_params
+        key = (request.case_id, json.dumps(dict(params), sort_keys=True))
+        if key not in self._reads:
+            self._reads[key] = asyncio.create_task(self._read(request.npi, params))
+        # Shielded: one task being cancelled must not cancel the other's read.
+        read = await asyncio.shield(self._reads[key])
+        if not read.pages:
+            assertions = unfound_assertions(
+                request, self.source_id, self.adapter_version, read.url, read.empty_detail
+            )
+        else:
+            assertions = facts_to_assertions(
+                request, self.source_id, self.adapter_version, read.facts, read.pages, read.note
+            )
+        return make_bundle(request, self.source_id, assertions, datetime.now(UTC))
+
+    async def _read(self, npi: str, params: Mapping[str, str]) -> _Read:
+        got = await self.collect(params)
+        if got.failures and not got.pages:
+            raise SourceUnavailable(f"firecrawl: {got.failures[0]}")
+        last_name = params["last_name"]
+        pages = tuple(
+            page
+            for page in got.pages
+            if right_person(
+                page.markdown,
+                last_name=last_name,
+                npi=npi,
+                zips=json.loads(params.get("zips", "[]")),
+                cities=json.loads(params.get("cities", "[]")),
+                is_search_result=self.is_search,
+            )
+        )
+        facts, kept, dropped = ProviderFacts(), 0, 0
+        if pages:
+            text = page_shares(pages, last_name, self._max_chars)
+            claimed = await self.extractor.extract(text, params["provider_name"])
+            # Grounded against the pages only: our separator lines hold URLs.
+            facts, stats = ground(claimed, "\n\n".join(p.markdown for p in pages))
+            kept, dropped = stats.kept, stats.dropped
+        await record_numbers(
+            f"web-pages-{self.source_id.value}",
+            {
+                "pages_fetched": len(got.pages),
+                "pages_failed": len(got.failures),
+                "pages_not_named": len(got.pages) - len(pages),
+                "values_kept": kept,
+                "values_dropped": dropped,
+            },
+        )
+        note = None
+        if got.failures:
+            total = len(got.pages) + len(got.failures)
+            note = f"firecrawl: {len(got.failures)} of {total} pages failed ({got.failures[0]})"
+        return _Read(pages, facts, note, got.url, got.empty_detail)

@@ -51,6 +51,30 @@ the row's `staged_actions` lists one task per finding that isn't CONFIRMED
 (ESCALATE, OUTREACH, REVIEW or VERIFY). PANDA never changes the directory.
 With CAQH and NPPES only, most real cases land in `needs_review` (spec 05 D8).
 
+### Web sources (spec 06, decision 005)
+
+Add `provider_website` and/or `google_search` to `PANDA_ENABLED_SOURCES` and set
+`FIRECRAWL_API_KEY`, `GEMINI_API_KEY` and `GEMINI_MODEL` (a model your key can
+use, e.g. `gemini-3.8-flash`). A missing key is refused before the case starts.
+To read the settings from `.env`:
+
+```
+uv run --env-file .env python -m agent_plane.graph.run_case_graph --npi <NPI>
+```
+
+- **Provider Website** reads the web addresses in Gold (at most 3). Most are
+  organisation home pages that don't name the provider, so it often finds nothing.
+- **Google Searches** is served by Firecrawl search, not by Google: one query
+  from the name, degree, city and state, and its top 5 pages.
+- A page is used only if it names the provider (a search result must also show
+  the NPI or an office zip or city), and every value Gemini returns must be
+  backed by the page text. Web offices only check Gold offices.
+- Cost per provider: about 1 Firecrawl credit per website page, about 7 for a
+  search, and one Gemini call per web source.
+- Pages and search results are cached in `<PANDA_CACHE_DIR>/web/` for
+  `PANDA_WEB_CACHE_DAYS` days (default 7; 0 = always fetch). A cache hit costs
+  no Firecrawl credits. The cache holds real page text: it is gitignored.
+
 ### Tracing (LangSmith, decision 003 and spec 02e)
 
 - Off unless `LANGSMITH_TRACING=true`. Then `LANGSMITH_API_KEY` is required

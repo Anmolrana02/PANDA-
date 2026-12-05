@@ -180,6 +180,7 @@ class GeminiExtractor:
     async def aclose(self) -> None:
         """Close the SDK client, only if this extractor created it."""
         if self._owns_client:
+            self._owns_client = False  # shared by two adapters: close once
             await self._client.aio.aclose()
 
     async def extract(self, page_text: str, hint: str) -> ProviderFacts:
