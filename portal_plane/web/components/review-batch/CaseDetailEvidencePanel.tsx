@@ -58,6 +58,7 @@ export function CaseDetailEvidencePanel({
   caseId,
   finding,
   readOnly,
+  expertReview = false,
   onSave,
   onPrevious,
   onNext,
@@ -66,6 +67,8 @@ export function CaseDetailEvidencePanel({
   caseId: string;
   finding: ReviewFinding;
   readOnly: boolean;
+  /** In Expert Review, Escalate is not offered at all (P2 D3). */
+  expertReview?: boolean;
   onSave: (action: NewAction) => Promise<SaveResult>;
   onPrevious: (() => void) | null;
   onNext: (() => void) | null;
@@ -215,7 +218,9 @@ export function CaseDetailEvidencePanel({
         }}
       >
         <div className="flex flex-wrap gap-2">
-          {DECISIONS.map((option) => (
+          {DECISIONS.filter(
+            (option) => !(expertReview && option === "ESCALATE"),
+          ).map((option) => (
             <button
               key={option}
               type="button"
