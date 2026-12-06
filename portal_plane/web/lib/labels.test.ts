@@ -3,16 +3,22 @@ import { describe, expect, it } from "vitest";
 
 import {
   batchStateLabel,
+  batchStateTone,
+  confidenceBand,
   confidenceLabel,
   dateTimeLabel,
   decisionLabel,
   fieldLabel,
   outcomeLabel,
+  outcomeTone,
   percentLabel,
   reviewStateLabel,
+  reviewStateTone,
   routeLabel,
+  routeTone,
   ruleOriginLabel,
   stagedKindLabel,
+  stagedKindTone,
 } from "@/lib/labels";
 
 describe("A5 labels", () => {
@@ -115,5 +121,68 @@ describe("P2 Part B: batch states and times", () => {
     const text = dateTimeLabel("2026-12-05T10:30:00Z");
     expect(text).toMatch(/2026/);
     expect(dateTimeLabel("not a date")).toBe("not a date");
+  });
+});
+
+describe("spec 10 A4 tones", () => {
+  it.each([
+    ["CONFIRMED", "ok"],
+    ["DISCREPANCY", "warn"],
+    ["CANNOT_BE_VERIFIED", "unknown"],
+    ["FATAL_FLAW", "fatal"],
+    ["SOMETHING_NEW", "unknown"],
+  ])("outcome %s -> %s", (value, tone) => {
+    expect(outcomeTone(value)).toBe(tone);
+  });
+
+  it.each([
+    ["NEEDS_REVIEW", "warn"],
+    ["COMPLETED", "ok"],
+    ["FLAGGED_FOR_OUTREACH", "teal"],
+    ["ESCALATED", "expert"],
+    ["NO_ACTION_NEEDED", "unknown"],
+    ["SOMETHING_NEW", "unknown"],
+  ])("review state %s -> %s", (value, tone) => {
+    expect(reviewStateTone(value)).toBe(tone);
+  });
+
+  it.each([
+    ["auto_confirm", "ok"],
+    ["needs_review", "warn"],
+    ["provider_outreach", "teal"],
+    ["escalate", "expert"],
+    ["fatal", "fatal"],
+    ["expert", "expert"],
+    ["SOMETHING_NEW", "unknown"],
+  ])("route %s -> %s", (value, tone) => {
+    expect(routeTone(value)).toBe(tone);
+  });
+
+  it("staged kinds are always outlined", () => {
+    expect(stagedKindTone()).toBe("outline");
+  });
+
+  it.each([
+    ["OPEN", "unknown"],
+    ["ASSIGNED", "teal"],
+    ["IN_PROGRESS", "teal"],
+    ["REVIEWER_DECIDED", "warn"],
+    ["EXPERT_REVIEW", "expert"],
+    ["CLOSED", "ok"],
+    ["SOMETHING_NEW", "unknown"],
+  ])("batch state %s -> %s", (value, tone) => {
+    expect(batchStateTone(value)).toBe(tone);
+  });
+
+  it.each([
+    [1, "high"],
+    [0.8, "high"],
+    [0.79, "medium"],
+    [0.65, "medium"],
+    [0.64, "low"],
+    [0, "low"],
+    [null, "none"],
+  ] as const)("confidence %s -> %s band", (score, band) => {
+    expect(confidenceBand(score)).toBe(band);
   });
 });

@@ -114,3 +114,64 @@ export function percentLabel(share: number): string {
 export function confidenceLabel(score: number | null): string {
   return score === null ? "Not scored" : percentLabel(score);
 }
+
+// Tones: which soft colour a value gets (spec 10 A4). Words stay above; a value
+// the screen doesn't know yet gets the neutral `unknown` tone, never an error.
+
+export type Tone = "ok" | "warn" | "unknown" | "fatal" | "expert" | "teal";
+export type BadgeTone = Tone | "outline";
+export type ConfidenceBand = "high" | "medium" | "low" | "none";
+
+function toneOf(map: Readonly<Record<string, Tone>>, value: string): Tone {
+  return Object.hasOwn(map, value) ? map[value] : "unknown";
+}
+
+const OUTCOME_TONES: Readonly<Record<string, Tone>> = {
+  CONFIRMED: "ok",
+  DISCREPANCY: "warn",
+  CANNOT_BE_VERIFIED: "unknown",
+  FATAL_FLAW: "fatal",
+};
+
+const REVIEW_STATE_TONES: Readonly<Record<string, Tone>> = {
+  NEEDS_REVIEW: "warn",
+  COMPLETED: "ok",
+  FLAGGED_FOR_OUTREACH: "teal",
+  ESCALATED: "expert",
+  NO_ACTION_NEEDED: "unknown",
+};
+
+const ROUTE_TONES: Readonly<Record<string, Tone>> = {
+  auto_confirm: "ok",
+  needs_review: "warn",
+  provider_outreach: "teal",
+  escalate: "expert",
+  fatal: "fatal",
+  expert: "expert",
+};
+
+const BATCH_STATE_TONES: Readonly<Record<string, Tone>> = {
+  OPEN: "unknown",
+  ASSIGNED: "teal",
+  IN_PROGRESS: "teal",
+  REVIEWER_DECIDED: "warn",
+  EXPERT_REVIEW: "expert",
+  CLOSED: "ok",
+};
+
+export const outcomeTone = (value: string): Tone =>
+  toneOf(OUTCOME_TONES, value);
+export const reviewStateTone = (value: string): Tone =>
+  toneOf(REVIEW_STATE_TONES, value);
+export const routeTone = (value: string): Tone => toneOf(ROUTE_TONES, value);
+export const stagedKindTone = (): "outline" => "outline";
+export const batchStateTone = (value: string): Tone =>
+  toneOf(BATCH_STATE_TONES, value);
+
+/** The spec 05 bands: 80% and up high, 65-79% medium, below 65% low. */
+export function confidenceBand(score: number | null): ConfidenceBand {
+  if (score === null) return "none";
+  if (score >= 0.8) return "high";
+  if (score >= 0.65) return "medium";
+  return "low";
+}

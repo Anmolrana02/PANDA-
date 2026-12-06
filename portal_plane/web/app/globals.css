@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Theme tokens (spec 10 R4): components use these names, never raw hex. */
+@theme {
+  --color-ink: #0f1e2e;
+  --color-ink-2: #1c3046;
+  --color-teal: #0b6e6e;
+  --color-teal-dark: #085757;
+  --color-teal-soft: #e3f2f1;
+  --color-teal-row: #f0f8f7;
+  --color-mint: #5eead4;
+  --color-mist: #f4f6f8;
+  --color-muted: #5b6b7c;
+  --color-muted-on-ink: #a9b8c6;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ok: #166534;
+  --color-ok-bg: #dcfce7;
+  --color-warn: #92400e;
+  --color-warn-bg: #fef3c7;
+  --color-unknown: #475569;
+  --color-unknown-bg: #eef2f6;
+  --color-fatal: #991b1b;
+  --color-fatal-bg: #fee2e2;
+  --color-expert: #5b21b6;
+  --color-expert-bg: #ede9fe;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Confidence bar fills for the middle and low bands (high is teal). */
+  --color-amber: #d97706;
+  --color-red: #b91c1c;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-mist font-sans text-ink;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
 }
