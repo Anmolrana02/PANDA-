@@ -122,7 +122,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [ ] 11. 07 Part E (deploy) - first real Azure deploy, smoke.py
 
 ### Portal design (Anmol)   spec: 10-portal-design.md (draft v1; look only, no behaviour change)
-- [ ] Part A
+- [x] Part A - tokens, fonts, shared pieces (`components/ui/`, tone helpers)
 - [ ] Part B
 - [ ] Part C - review workspace look
 
@@ -170,3 +170,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   Expert Review banner and links, closed banner; 103 Vitest tests. Next: E2E check, then step 10.
 - 2026-12-06 Anmol: spec 09 step 10 done - api and web images, compose profile `app` (api :8000,
   web :3000), images workflow for all three; whole stack checked healthy in Docker. Next: step 11.
+- 2026-12-06 Anmol: spec 10 Part A done - theme tokens, Inter and Space Grotesk, `components/ui/` (Button, Badge,
+  Card, SectionLabel, ProgressBar, ConfidenceBar, Notice), tone helpers in labels.ts; 146 Vitest tests. Next: Part B.
