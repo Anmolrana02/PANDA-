@@ -284,3 +284,21 @@ and Azure, which are now steps #10-#11.
     could set the flag.
   - Saving answers 201 `{finding, progress}`. Taking answers the batch view. Retry answers the case's
     fields after the attempt.
+- Step 7 (P2 Part C) done in code, 2026-12-06 (plan: `docs/plan/2026-12-06-day10-review-screen.md`).
+  Notes for later steps:
+  - `BatchCaseWorkspace` owns every API call. A `selection` counter drops late answers (C3); a
+    `batchVersion` counter stops an older batch refresh overwriting progress from a newer save or take.
+  - The batch is fetched again on each provider pick, so progress and Done marks catch up.
+  - `CaseDetailEvidencePanel` is keyed by case + finding (C4) and reports back through
+    `onSave -> SaveResult`. A read-only 409 shows its message once, at page level.
+  - A failed load of a provider shows "Try again" (picking the same provider again does nothing).
+  - Polling interval is the `pollMs` prop (default 5000), so tests use a short one.
+  - Not built: home batch chips as links (P2 B1). `AuditListItem` has no batch ids; the audit page
+    links each batch. Needs an API field if wanted.
+  - `fully_actioned` gap (step 6 note) is unchanged: the screen shows what the API says. Fix it in
+    step 8's finish, or when the fields are read.
+  - Step 9 (Part D) adds Finish batch to the top bar section (`aria-label="Batch"`) and the
+    expert / closed banners; the read-only logic is in `readOnly` there.
+  - Checked by hand in the browser by Anmol on 2026-12-06 (full local stack). Setup lesson: `.env`
+    needs `PANDA_DEMO_REVIEWER` and `CASE_OPENER_API_KEY` (16+ characters), or both servers stop at start.
+  - Anmol wants a styling pass later (colours, font); proposed as its own spec between steps 9 and 10.
