@@ -12,6 +12,9 @@ import {
   type PandaApi,
   type ProviderSummary,
 } from "@/lib/api";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
 
 export const MAX_CART = 100; // the API's limit (P1 B2)
 
@@ -72,144 +75,136 @@ export function NewAuditForm({ api = realApi }: { api?: PandaApi }) {
   }
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-semibold">New audit</h2>
+    <div className="space-y-4">
+      <h2 className="font-display text-2xl font-bold">New audit</h2>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded border border-red-300 bg-red-50 p-3 text-red-800"
-        >
-          {error}
-        </p>
-      )}
-
-      <form onSubmit={onSearch} className="flex gap-2" role="search">
-        <label htmlFor="provider-search" className="sr-only">
-          Search providers
-        </label>
-        <input
-          id="provider-search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="NPI digits or part of a name"
-          className="w-80 rounded border px-2 py-1"
-        />
-        <button
-          type="submit"
-          disabled={searching}
-          className="rounded border px-3 py-1 hover:bg-gray-50 disabled:opacity-50"
-        >
-          Search
-        </button>
-      </form>
-
-      {results !== null && results.length === 0 && (
-        <p className="text-gray-600">No providers found</p>
-      )}
-      {results !== null && results.length > 0 && (
-        <table
-          aria-label="Search results"
-          className="w-full border text-left text-sm"
-        >
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="p-2">Name</th>
-              <th className="p-2">NPI</th>
-              <th className="p-2">Type</th>
-              <th className="p-2">Locations</th>
-              <th className="p-2">
-                <span className="sr-only">Add</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.map((provider) => {
-              const added = inCart.has(provider.npi);
-              return (
-                <tr key={provider.npi} className="border-t">
-                  <td className="p-2">{provider.name || provider.npi}</td>
-                  <td className="p-2">{provider.npi}</td>
-                  <td className="p-2">{provider.npi_type ?? "-"}</td>
-                  <td className="p-2">{provider.location_count}</td>
-                  <td className="p-2">
-                    <button
-                      type="button"
-                      onClick={() => add(provider)}
-                      disabled={added || full}
-                      className="rounded border px-2 py-0.5 hover:bg-gray-50 disabled:opacity-50"
-                    >
-                      {added ? "Added" : "Add"}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-
-      <form onSubmit={onCreate} className="space-y-3">
-        <h3 className="font-medium">
-          Providers in this audit ({cart.length} of at most {MAX_CART})
-        </h3>
-        {full && (
-          <p className="text-sm text-amber-800">
-            An audit holds at most {MAX_CART} providers.
-          </p>
-        )}
-        {cart.length === 0 ? (
-          <p className="text-sm text-gray-600">
-            None yet: search and add providers.
-          </p>
-        ) : (
-          <ul
-            aria-label="Providers in this audit"
-            className="divide-y rounded border"
-          >
-            {cart.map((provider) => (
-              <li
-                key={provider.npi}
-                className="flex items-center justify-between p-2 text-sm"
-              >
-                <span>
-                  {provider.name || provider.npi}{" "}
-                  <span className="text-gray-600">{provider.npi}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => remove(provider.npi)}
-                  aria-label={`Remove ${provider.name || provider.npi}`}
-                  className="rounded border px-2 py-0.5 hover:bg-gray-50"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex items-end gap-2">
-          <div className="flex flex-col">
-            <label htmlFor="audit-name" className="text-sm">
-              Audit name
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Find providers" className="space-y-4">
+          <form onSubmit={onSearch} className="flex gap-2" role="search">
+            <label htmlFor="provider-search" className="sr-only">
+              Search providers
             </label>
             <input
-              id="audit-name"
-              value={name}
-              maxLength={200}
-              onChange={(event) => setName(event.target.value)}
-              className="w-80 rounded border px-2 py-1"
+              id="provider-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="NPI digits or part of a name"
+              className="min-h-11 rounded-[10px] border border-line-strong bg-white px-3 text-sm focus-visible:border-teal min-w-0 flex-1"
             />
-          </div>
-          <button
-            type="submit"
-            disabled={!canCreate}
-            className="rounded bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
-          >
-            Create audit
-          </button>
-        </div>
-      </form>
+            <Button type="submit" variant="secondary" disabled={searching}>
+              Search
+            </Button>
+          </form>
+
+          {results !== null && results.length === 0 && (
+            <p className="text-sm text-muted">No providers found</p>
+          )}
+          {results !== null && results.length > 0 && (
+            <div className="overflow-x-auto">
+              <table
+                aria-label="Search results"
+                className="w-full text-left text-sm"
+              >
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Name</th>
+                    <th className="py-2 pr-3 font-medium">NPI</th>
+                    <th className="py-2 pr-3 font-medium">Type</th>
+                    <th className="py-2 pr-3 font-medium">Locations</th>
+                    <th className="py-2">
+                      <span className="sr-only">Add</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((provider) => {
+                    const added = inCart.has(provider.npi);
+                    return (
+                      <tr key={provider.npi} className="border-t border-line">
+                        <td className="py-2 pr-3 font-medium">
+                          {provider.name || provider.npi}
+                        </td>
+                        <td className="py-2 pr-3">{provider.npi}</td>
+                        <td className="py-2 pr-3">
+                          {provider.npi_type ?? "-"}
+                        </td>
+                        <td className="py-2 pr-3">{provider.location_count}</td>
+                        <td className="py-2 text-right">
+                          <Button
+                            variant="secondary"
+                            onClick={() => add(provider)}
+                            disabled={added || full}
+                          >
+                            {added ? "Added" : "Add"}
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card title="This audit">
+          <form onSubmit={onCreate} className="space-y-4">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="audit-name" className="text-sm font-medium">
+                Audit name
+              </label>
+              <input
+                id="audit-name"
+                value={name}
+                maxLength={200}
+                onChange={(event) => setName(event.target.value)}
+                className="min-h-11 rounded-[10px] border border-line-strong bg-white px-3 text-sm focus-visible:border-teal"
+              />
+            </div>
+            <h3 className="text-sm font-semibold">
+              Providers in this audit ({cart.length} of at most {MAX_CART})
+            </h3>
+            {full && (
+              <p className="text-sm text-warn">
+                An audit holds at most {MAX_CART} providers.
+              </p>
+            )}
+            {cart.length === 0 ? (
+              <p className="text-sm text-muted">
+                None yet: search and add providers.
+              </p>
+            ) : (
+              <ul
+                aria-label="Providers in this audit"
+                className="divide-y divide-line rounded-[10px] border border-line"
+              >
+                {cart.map((provider) => (
+                  <li
+                    key={provider.npi}
+                    className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                  >
+                    <span>
+                      {provider.name || provider.npi}{" "}
+                      <span className="text-muted">{provider.npi}</span>
+                    </span>
+                    <Button
+                      variant="secondary"
+                      onClick={() => remove(provider.npi)}
+                      aria-label={`Remove ${provider.name || provider.npi}`}
+                    >
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button type="submit" disabled={!canCreate} className="w-full">
+              Create audit
+            </Button>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 }

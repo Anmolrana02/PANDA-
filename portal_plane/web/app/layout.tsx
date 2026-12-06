@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Inter, Space_Grotesk } from "next/font/google";
-import Link from "next/link";
 
+import { SideNav } from "@/components/shell/SideNav";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,15 +28,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <header className="border-b bg-white">
-          <div className="mx-auto w-full max-w-4xl px-8 py-3">
-            <Link href="/" className="font-semibold">
-              PANDA review
-            </Link>
-          </div>
-        </header>
-        {children}
+      <body className="min-h-full md:flex">
+        {/* usePathname reads the URL, so with Cache Components it sits in Suspense. */}
+        <Suspense fallback={<aside className="bg-ink md:w-60 md:shrink-0" />}>
+          <SideNav />
+        </Suspense>
+        <div className="min-w-0 flex-1 px-4 py-6 md:px-7">{children}</div>
       </body>
     </html>
   );

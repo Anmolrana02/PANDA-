@@ -8,11 +8,11 @@ import { BatchCaseWorkspace } from "@/components/review-batch/BatchCaseWorkspace
 
 export default function ReviewPage() {
   return (
-    <main className="mx-auto w-full max-w-screen-2xl space-y-4 p-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-4">
       <Link href="/" className="text-sm text-blue-800 hover:underline">
         All audits
       </Link>
-      <Suspense fallback={<p className="text-gray-600">Loading batch</p>}>
+      <Suspense fallback={<p className="text-muted">Loading batch</p>}>
         <BatchCaseWorkspace />
       </Suspense>
     </main>
