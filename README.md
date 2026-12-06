@@ -182,6 +182,11 @@ npm run dev          # http://localhost:3000
 npm run check        # lint, types, format, tests
 ```
 
+Pages: `/` (audits), `/audits/new`, `/audits/{id}` (its batches), and
+`/review/{batchId}`, the review workspace: take the batch, pick a provider, pick a
+finding, read its evidence and save a decision. A provider whose case is still
+running shows how far it got and refreshes every 5 seconds.
+
 ### Running the agent in Docker (spec 07 Part D)
 
 ```
