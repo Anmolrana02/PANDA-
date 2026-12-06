@@ -315,3 +315,13 @@ and Azure, which are now steps #10-#11.
     to decide.
   - A second finish racing a first sees EXPERT_REVIEW and gets 409 BATCH_INCOMPLETE (or
     INVALID_STATE after CLOSED); test E10 checks one 200 and one 409.
+- Step 9 (P2 Part D) done in code, 2026-12-06 (plan: `docs/plan/2026-12-06-day10-finish-screen.md`).
+  Notes for later steps:
+  - Finish asks inline ("Finish this batch?" / "Yes, finish" / "Cancel"), not with a browser dialog.
+  - The missing list buttons select the provider and its first missing finding; expert links select
+    the provider and the captured finding.
+  - The batch view has no captured keys, so an Expert Review batch opened later shows "Expert review:
+    settle the escalated findings" without the list. Adding `expert_review_keys` to the batch view
+    (P1 C6) would fix that; it is an API change, not done.
+  - REVIEWER_DECIDED and CLOSED are read only on the screen; Escalate is not shown in Expert Review.
+  - After #9 the whole flow works locally (E2E-1..8 above): not yet run by hand end to end.
