@@ -6,8 +6,8 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: run the end-to-end check (spec 09 E2E-1..8) in the browser, then step 10
-  (api and web images, compose profile `app`); a styling pass for
+- Next task for Anmol: the end-to-end check in Docker (`docker compose --profile app up -d --build`,
+  spec 09 E2E-1..8), then step 11 (first Azure deploy); a styling pass for
   the web app is wanted later (own spec, between steps 9 and 10); also hand-check the eval providers, then publish the numbers (Phase 8)
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -87,7 +87,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] Part B: case opener service and HTTP API
 - [x] Part C: dispatcher, shared runtime, evidence transport seam
 - [x] Part D (agent): agent image, compose profile `app`, images workflow
-- [ ] Part D (api, web): their images, once the portal code exists
+- [x] Part D (api, web): their images (spec 09 step 10)
 - [x] Part E (files): Bicep, deploy and take-down scripts for the agent
 - [ ] Part E (deploy): first real deploy; api, web and smoke.py with the portal code
 - [ ] Part F (later): Service Bus between graph and EVS
@@ -114,7 +114,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] 7. P2 Part C - review workspace
 - [x] 8. P1 Part E - Finish Batch and Expert Review
 - [x] 9. P2 Part D - finish batch and Expert Review screen
-- [ ] 10. 07 Part D (api, web) - their images, compose profile `app` complete
+- [x] 10. 07 Part D (api, web) - their images, compose profile `app` complete
 - [ ] 11. 07 Part E (deploy) - first real Azure deploy, smoke.py
 
 ## Cut list (drop from the top if behind)
@@ -141,8 +141,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 08 Part D done - export, demo pass on 5 providers, trace
-  source counts, README. Next: hand check, then publish the numbers.
 - 2026-12-05 Anmol: spec 09 step 1 (P1 Part A) done - portal settings, five tables,
   Alembic 0001, {code, message} errors, /health, python -m portal_plane.api. Next: step 2 (P2 Part A).
 - 2026-12-05 Anmol: spec 09 step 2 (P2 Part A) done - Next.js 16 app, forwarding route,
@@ -161,3 +159,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   Expert Review capture, second finish, fully_actioned set on finish; 14 tests. Next: step 9.
 - 2026-12-06 Anmol: spec 09 step 9 (P2 Part D) done - Finish batch with confirm, missing list,
   Expert Review banner and links, closed banner; 103 Vitest tests. Next: E2E check, then step 10.
+- 2026-12-06 Anmol: spec 09 step 10 done - api and web images, compose profile `app` (api :8000,
+  web :3000), images workflow for all three; whole stack checked healthy in Docker. Next: step 11.
