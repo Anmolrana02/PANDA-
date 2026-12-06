@@ -123,7 +123,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 
 ### Portal design (Anmol)   spec: 10-portal-design.md (draft v1; look only, no behaviour change)
 - [x] Part A - tokens, fonts, shared pieces (`components/ui/`, tone helpers)
-- [ ] Part B
+- [x] Part B - shell, home, new audit, audit page (kept Batches table and single link per audit: tests win, R1)
 - [ ] Part C - review workspace look
 
 ## Cut list (drop from the top if behind)
@@ -172,3 +172,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   web :3000), images workflow for all three; whole stack checked healthy in Docker. Next: step 11.
 - 2026-12-06 Anmol: spec 10 Part A done - theme tokens, Inter and Space Grotesk, `components/ui/` (Button, Badge,
   Card, SectionLabel, ProgressBar, ConfidenceBar, Notice), tone helpers in labels.ts; 146 Vitest tests. Next: Part B.
+- 2026-12-06 Anmol: spec 10 Part B done - sidebar shell (Suspense for usePathname), Home, New audit, Audit page restyled;
+  151 Vitest tests, `next build` ok. Next: Part C.

@@ -183,7 +183,7 @@ Run tests, ruff and mypy before saying a task is finished.
 
 Portal (docs/specs/09-portal-solo.md over P1 and P2): Anmol builds it alone in 11 steps;
 steps 1-10 are done in code (P1 A-E, P2 A-D, images); step 11 (Azure deploy) is next.
-Spec 10 (docs/specs/10-portal-design.md, new look for the portal, Parts A-C) is in progress: Part A done, Parts B-C next.
+Spec 10 (docs/specs/10-portal-design.md, new look for the portal, Parts A-C) is in progress: Parts A-B done, Part C next.
 Phase 8 - evaluation (docs/specs/08-eval.md). Parts A-D are done in code; the numbers are published once providers are hand-checked.
 Phase 7 - case opener, Docker and Azure (docs/specs/07-infra.md). Parts A-B are
 done in code; Part C (dispatcher) too, Part D for all three images. Part E's Azure files are written but not yet

@@ -11,7 +11,11 @@ import {
   type AuditListItem,
   type PandaApi,
 } from "@/lib/api";
-import { batchStateLabel, dateTimeLabel } from "@/lib/labels";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { batchStateLabel, batchStateTone, dateTimeLabel } from "@/lib/labels";
 
 type Loaded =
   | { kind: "loading" }
@@ -33,56 +37,52 @@ export function AuditList({ api = realApi }: { api?: PandaApi }) {
     };
   }, [api]);
 
+  const isEmpty = loaded.kind === "ready" && loaded.audits.length === 0;
+
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">Audits</h2>
-        <Link
-          href="/audits/new"
-          className="rounded bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800"
-        >
-          New audit
-        </Link>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold">Audits</h2>
+        {!isEmpty && <Button href="/audits/new">New audit</Button>}
       </div>
       {loaded.kind === "loading" && (
-        <p className="text-gray-600">Loading audits</p>
+        <p className="text-muted">Loading audits</p>
       )}
       {loaded.kind === "error" && (
-        <p role="alert" className="text-red-700">
-          {loaded.message}
-        </p>
+        <Notice tone="error">{loaded.message}</Notice>
       )}
       {loaded.kind === "ready" && loaded.audits.length === 0 && (
-        <p className="text-gray-600">No audits yet</p>
+        <Card className="space-y-4">
+          <p className="text-muted">No audits yet</p>
+          <Button href="/audits/new">New audit</Button>
+        </Card>
       )}
       {loaded.kind === "ready" && loaded.audits.length > 0 && (
-        <ul className="divide-y rounded border">
+        <ul className="space-y-3">
           {loaded.audits.map((audit) => (
             <li
               key={audit.audit_id}
               aria-label={`Audit ${audit.name}`}
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border border-line bg-white p-4"
             >
               <Link
                 href={`/audits/${audit.audit_id}`}
-                className="font-medium text-blue-800 hover:underline"
+                className="font-display text-lg font-semibold text-teal hover:underline"
               >
                 {audit.name}
               </Link>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted">
                 {dateTimeLabel(audit.created_at)}
               </span>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted">
                 {audit.case_count} providers
               </span>
-              <span className="flex flex-wrap gap-1">
+              <span className="flex flex-wrap gap-1.5">
                 {audit.batch_states.map((state, index) => (
-                  <span
-                    key={index}
-                    title={`Batch ${index + 1}`}
-                    className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-800"
-                  >
-                    {batchStateLabel(state)}
+                  <span key={index} title={`Batch ${index + 1}`}>
+                    <Badge tone={batchStateTone(state)}>
+                      {batchStateLabel(state)}
+                    </Badge>
                   </span>
                 ))}
               </span>

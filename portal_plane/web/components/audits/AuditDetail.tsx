@@ -12,7 +12,11 @@ import {
   type Audit,
   type PandaApi,
 } from "@/lib/api";
-import { batchStateLabel, dateTimeLabel } from "@/lib/labels";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { batchStateLabel, batchStateTone, dateTimeLabel } from "@/lib/labels";
 
 type Loaded =
   | { kind: "loading" }
@@ -36,54 +40,59 @@ export function AuditDetail({ api = realApi }: { api?: PandaApi }) {
   }, [api, auditId]);
 
   if (loaded.kind === "loading")
-    return <p className="text-gray-600">Loading audit</p>;
+    return <p className="text-muted">Loading audit</p>;
   if (loaded.kind === "error") {
-    return (
-      <p role="alert" className="text-red-700">
-        {loaded.message}
-      </p>
-    );
+    return <Notice tone="error">{loaded.message}</Notice>;
   }
   const { audit } = loaded;
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">{audit.name}</h2>
-        <p className="text-sm text-gray-600">
+        <h2 className="font-display text-2xl font-bold">{audit.name}</h2>
+        <p className="text-sm text-muted">
           Created {dateTimeLabel(audit.created_at)} by {audit.created_by}
         </p>
       </div>
-      <table aria-label="Batches" className="w-full border text-left text-sm">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="p-2">Batch</th>
-            <th className="p-2">State</th>
-            <th className="p-2">Providers</th>
-            <th className="p-2">
-              <span className="sr-only">Open</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {audit.batches.map((batch) => (
-            <tr key={batch.batch_id} className="border-t">
-              <td className="p-2">Batch {batch.position}</td>
-              <td className="p-2">{batchStateLabel(batch.state)}</td>
-              <td className="p-2">{batch.case_count}</td>
-              <td className="p-2">
-                <Link
-                  href={`/review/${batch.batch_id}`}
-                  aria-label={`Open batch ${batch.position}`}
-                  className="text-blue-800 hover:underline"
-                >
-                  Open
-                </Link>
-              </td>
+      {/* A real table (not a card grid): the existing tests and screen readers
+          rely on its rows; spec 10 R1 says tests win over the look. */}
+      <Card className="overflow-x-auto p-0">
+        <table aria-label="Batches" className="w-full text-left text-sm">
+          <thead className="bg-mist text-xs text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">Batch</th>
+              <th className="px-4 py-3 font-medium">State</th>
+              <th className="px-4 py-3 font-medium">Providers</th>
+              <th className="px-4 py-3">
+                <span className="sr-only">Open</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <Link href="/" className="text-sm text-blue-800 hover:underline">
+          </thead>
+          <tbody>
+            {audit.batches.map((batch) => (
+              <tr key={batch.batch_id} className="border-t border-line">
+                <td className="px-4 py-3 font-medium">
+                  Batch {batch.position}
+                </td>
+                <td className="px-4 py-3">
+                  <Badge tone={batchStateTone(batch.state)}>
+                    {batchStateLabel(batch.state)}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3">{batch.case_count}</td>
+                <td className="px-4 py-3 text-right">
+                  <Button
+                    href={`/review/${batch.batch_id}`}
+                    aria-label={`Open batch ${batch.position}`}
+                  >
+                    Open
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <Link href="/" className="text-sm text-teal hover:underline">
         All audits
       </Link>
     </section>

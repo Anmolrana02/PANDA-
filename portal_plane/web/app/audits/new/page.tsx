@@ -3,7 +3,7 @@ import { NewAuditForm } from "@/components/audits/NewAuditForm";
 
 export default function NewAuditPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl p-8">
+    <main className="mx-auto w-full max-w-[1440px]">
       <NewAuditForm />
     </main>
   );
