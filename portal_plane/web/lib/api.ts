@@ -235,7 +235,8 @@ export interface MissingCase {
 /** P1 E4: the batch after a finish. */
 export interface FinishedBatch {
   batch: Batch;
-  expert_review_keys?: { case_id: string; finding_key: string }[];
+  /** Empty unless the batch went to EXPERT_REVIEW. */
+  expert_review_keys: { case_id: string; finding_key: string }[];
 }
 
 // --- errors ---

@@ -11,9 +11,11 @@ __all__ = [
     "BatchAnswer",
     "BatchCaseItem",
     "BatchItem",
+    "CapturedKeyItem",
     "CaseFieldsAnswer",
     "CaseItem",
     "ConfidenceItem",
+    "FinishedBatchAnswer",
     "HistoryItem",
     "LatestActionItem",
     "LocationItem",
@@ -233,3 +235,20 @@ class HistoryItem(_Answer):
     feedback: str | None
     reviewer: str
     created_at: datetime
+
+
+# --- Part E: finish ---
+
+
+class CapturedKeyItem(_Answer):
+    """A finding captured for Expert Review at the first finish."""
+
+    case_id: str
+    finding_key: str
+
+
+class FinishedBatchAnswer(_Answer):
+    """P1 E4: the batch after a finish and, for EXPERT_REVIEW, the captured keys (else empty)."""
+
+    batch: BatchAnswer
+    expert_review_keys: list[CapturedKeyItem]

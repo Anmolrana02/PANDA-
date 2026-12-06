@@ -302,3 +302,16 @@ and Azure, which are now steps #10-#11.
   - Checked by hand in the browser by Anmol on 2026-12-06 (full local stack). Setup lesson: `.env`
     needs `PANDA_DEMO_REVIEWER` and `CASE_OPENER_API_KEY` (16+ characters), or both servers stop at start.
   - Anmol wants a styling pass later (colours, font); proposed as its own spec between steps 9 and 10.
+- Step 8 (P1 Part E) done in code, 2026-12-06 (plan: `docs/plan/2026-12-06-day10-finish.md`).
+  Notes for later steps:
+  - `services/finish_service.py`; `action_service.locked_batch` is now public (was `_locked_batch`).
+  - Answer: `{batch, expert_review_keys}`; the list is always there (empty unless EXPERT_REVIEW).
+    `lib/api.ts` `FinishedBatch` now has it as required.
+  - `missing` items: `{case_id, report_missing, keys}`, cases in batch order, keys in staged order
+    (second finish: captured order). Message: "some findings still need a decision".
+  - Every key whose latest action is ESCALATE is captured, staged or not.
+  - On a 409 nothing is written. `fully_actioned` is set for every case on a successful first finish,
+    so the step 6 gap closes there; before a finish the progress still undercounts cases with nothing
+    to decide.
+  - A second finish racing a first sees EXPERT_REVIEW and gets 409 BATCH_INCOMPLETE (or
+    INVALID_STATE after CLOSED); test E10 checks one 200 and one 409.

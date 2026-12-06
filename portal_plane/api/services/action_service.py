@@ -31,12 +31,13 @@ from portal_plane.api.services.validation_report_service import (
 )
 from portal_plane.api.settings import PortalSettings
 
-__all__ = ["batch_progress", "parse_key", "save_action", "take_batch"]
+__all__ = ["batch_progress", "locked_batch", "parse_key", "save_action", "take_batch"]
 
 _READ_ONLY = frozenset({PortalBatchState.REVIEWER_DECIDED, PortalBatchState.CLOSED})
 
 
-async def _locked_batch(session: AsyncSession, batch_id: str) -> AuditBatch:
+async def locked_batch(session: AsyncSession, batch_id: str) -> AuditBatch:
+    """The batch row, locked until the transaction ends; 404 when unknown."""
     batch = await session.scalar(
         select(AuditBatch).where(AuditBatch.batch_id == batch_id).with_for_update()
     )
@@ -47,7 +48,7 @@ async def _locked_batch(session: AsyncSession, batch_id: str) -> AuditBatch:
 
 async def take_batch(session: AsyncSession, settings: PortalSettings, batch_id: str) -> None:
     """D1: OPEN → ASSIGNED to the demo reviewer; any other state → 409 INVALID_STATE."""
-    batch = await _locked_batch(session, batch_id)
+    batch = await locked_batch(session, batch_id)
     if batch.state != PortalBatchState.OPEN.value:
         raise ApiError(ErrorCode.INVALID_STATE, "only an open batch can be taken")
     require_transition(PortalBatchState.OPEN, PortalBatchState.ASSIGNED)
@@ -89,7 +90,7 @@ async def save_action(
     case = await session.get(AuditCase, case_id)
     if case is None:
         raise ApiError(ErrorCode.NOT_FOUND, "case not found")
-    batch = await _locked_batch(session, case.batch_id)
+    batch = await locked_batch(session, case.batch_id)
     state = PortalBatchState(batch.state)
     if state is PortalBatchState.OPEN:
         raise ApiError(ErrorCode.BATCH_NOT_TAKEN, "take the batch before saving decisions")
