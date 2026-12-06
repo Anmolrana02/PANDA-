@@ -113,7 +113,7 @@ describe("finish batch", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Alex Doe");
     expect(items[0]).toHaveTextContent("2 findings without a decision");
-    expect(items[1]).toHaveTextContent("1000000002");
+    expect(items[1]).toHaveTextContent("••0002"); // spec 10 C2: last four only
     expect(items[1]).toHaveTextContent("no report yet");
 
     fireEvent.click(items[1]);

@@ -15,6 +15,12 @@ import {
   CaseDetailEvidencePanel,
   type SaveResult,
 } from "@/components/review-batch/CaseDetailEvidencePanel";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { SectionLabel } from "@/components/ui/SectionLabel";
 import {
   ApiError,
   api as realApi,
@@ -28,10 +34,13 @@ import {
 } from "@/lib/api";
 import {
   batchStateLabel,
+  batchStateTone,
   confidenceLabel,
   fieldLabel,
+  npiTail,
   percentLabel,
   routeLabel,
+  routeTone,
 } from "@/lib/labels";
 
 const POLL_MS = 5000;
@@ -95,26 +104,37 @@ function decisionsNeeded(count: number): string {
     : `${count} findings need a decision`;
 }
 
-function CaseSummary({ fields }: { fields: CaseFields }) {
+function CaseSummary({
+  fields,
+  providerName,
+}: {
+  fields: CaseFields;
+  providerName: string;
+}) {
   return (
     <section
       aria-label="Case summary"
-      className="flex flex-wrap gap-x-6 gap-y-1 rounded border bg-gray-50 p-3 text-sm"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2"
     >
+      <h3 className="font-display text-lg font-semibold">{providerName}</h3>
       {fields.route !== null && (
-        <span>
-          Route: <strong>{routeLabel(fields.route)}</strong>
-        </span>
+        <Badge tone={routeTone(fields.route)}>{routeLabel(fields.route)}</Badge>
       )}
-      <span>
-        Case score: <strong>{confidenceLabel(fields.case_score)}</strong>
+      <span className="text-sm text-muted">
+        Case score{" "}
+        <strong className="text-ink">
+          {confidenceLabel(fields.case_score)}
+        </strong>
       </span>
       {fields.coverage !== null && (
-        <span>
-          Coverage: <strong>{percentLabel(fields.coverage)}</strong>
+        <span className="text-sm text-muted">
+          Coverage{" "}
+          <strong className="text-ink">{percentLabel(fields.coverage)}</strong>
         </span>
       )}
-      <span>{decisionsNeeded(fields.staged_count)}</span>
+      <span className="text-sm font-medium">
+        {decisionsNeeded(fields.staged_count)}
+      </span>
     </section>
   );
 }
@@ -314,13 +334,9 @@ export function BatchCaseWorkspace({
   }
 
   if (batch.kind === "loading")
-    return <p className="text-gray-600">Loading batch</p>;
+    return <p className="text-muted">Loading batch</p>;
   if (batch.kind === "error") {
-    return (
-      <p role="alert" className="text-red-700">
-        {batch.message}
-      </p>
-    );
+    return <Notice tone="error">{batch.message}</Notice>;
   }
 
   const current = batch.value;
@@ -328,68 +344,64 @@ export function BatchCaseWorkspace({
     READ_ONLY_STATES.has(current.state) || readOnlyMessage !== null;
   const providerLabel = (id: string): string => {
     const item = current.cases.find((one) => one.case_id === id);
-    return item ? (item.name ?? item.npi) : id;
+    return item ? (item.name ?? npiTail(item.npi)) : id;
   };
+  const selectedCase = current.cases.find((one) => one.case_id === caseId);
+  const selectedName = selectedCase
+    ? (selectedCase.name ?? npiTail(selectedCase.npi))
+    : "";
+  const linkClass = "text-left font-medium underline hover:no-underline";
 
   return (
     <div className="space-y-4">
-      <section
-        aria-label="Batch"
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded border p-3"
-      >
-        <h2 className="text-lg font-semibold">{current.audit_name}</h2>
-        <span>Batch {current.position}</span>
-        <span>{batchStateLabel(current.state)}</span>
-        <span>{current.assignee ?? "Not assigned"}</span>
-        <span>
-          {current.progress.done} of {current.progress.total} providers done
-        </span>
-        {current.state === "OPEN" && (
-          <button
-            type="button"
-            onClick={() => void take()}
-            className="rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            Take batch
-          </button>
-        )}
-        {FINISHABLE.has(current.state) && !confirming && (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="rounded border border-blue-700 px-3 py-1.5 text-sm font-medium text-blue-800 hover:bg-blue-50"
-          >
-            Finish batch
-          </button>
-        )}
-        {FINISHABLE.has(current.state) && confirming && (
-          <span className="flex items-center gap-2 text-sm">
-            <span>Finish this batch?</span>
-            <button
-              type="button"
-              onClick={() => void finish()}
-              className="rounded bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800"
-            >
-              Yes, finish
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="rounded border px-3 py-1.5 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
+      <Card label="Batch" className="space-y-3">
+        <p className="text-xs text-muted">
+          {current.audit_name} · Batch {current.position}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <h2 className="font-display text-2xl font-bold">Review batch</h2>
+          <Badge tone={batchStateTone(current.state)}>
+            {batchStateLabel(current.state)}
+          </Badge>
+          <span className="text-sm text-muted">
+            {current.assignee ?? "Not assigned"}
           </span>
-        )}
-        {barError !== null && (
-          <p role="alert" className="text-red-700">
-            {barError}
-          </p>
-        )}
-      </section>
+          <div className="min-w-48 flex-1 space-y-1">
+            <p className="text-sm font-medium">
+              {current.progress.done} of {current.progress.total} providers done
+            </p>
+            <ProgressBar
+              value={current.progress.done}
+              max={current.progress.total}
+              label={`${current.progress.done} of ${current.progress.total} providers done`}
+            />
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {current.state === "OPEN" && (
+              <Button onClick={() => void take()}>Take batch</Button>
+            )}
+            {FINISHABLE.has(current.state) && !confirming && (
+              <Button onClick={() => setConfirming(true)}>Finish batch</Button>
+            )}
+            {FINISHABLE.has(current.state) && confirming && (
+              <span className="flex flex-wrap items-center gap-2 text-sm">
+                <span>Finish this batch?</span>
+                <Button onClick={() => void finish()}>Yes, finish</Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setConfirming(false)}
+                >
+                  Cancel
+                </Button>
+              </span>
+            )}
+          </div>
+        </div>
+        {barError !== null && <Notice tone="error">{barError}</Notice>}
+      </Card>
 
       {missing !== null && (
-        <section className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+        <Notice tone="warn">
           <p className="font-medium">Not finished. Still to do:</p>
           <ul aria-label="Still to do" className="mt-1 space-y-1">
             {missing.map((item) => (
@@ -399,7 +411,7 @@ export function BatchCaseWorkspace({
                   onClick={() =>
                     pickProvider(item.case_id, item.keys[0] ?? null)
                   }
-                  className="text-left underline hover:no-underline"
+                  className={`${linkClass} text-teal`}
                 >
                   {providerLabel(item.case_id)}:{" "}
                   {item.report_missing
@@ -409,90 +421,112 @@ export function BatchCaseWorkspace({
               </li>
             ))}
           </ul>
-        </section>
+        </Notice>
       )}
 
       {current.state === "EXPERT_REVIEW" && (
-        <section
-          aria-label="Expert review"
-          className="rounded bg-purple-50 p-3 text-sm text-purple-900"
-        >
-          {expertKeys === null ? (
-            <p className="font-medium">
-              Expert review: settle the escalated findings
-            </p>
-          ) : (
-            <>
+        <section aria-label="Expert review">
+          <Notice tone="expert">
+            {expertKeys === null ? (
               <p className="font-medium">
-                Expert review: {expertKeys.length}{" "}
-                {expertKeys.length === 1 ? "finding" : "findings"} to settle
+                Expert review: settle the escalated findings
               </p>
-              <ul className="mt-1 space-y-1">
-                {expertKeys.map((key) => (
-                  <li key={`${key.case_id}|${key.finding_key}`}>
-                    <button
-                      type="button"
-                      onClick={() => pickProvider(key.case_id, key.finding_key)}
-                      className="text-left underline hover:no-underline"
-                    >
-                      {providerLabel(key.case_id)}:{" "}
-                      {keyFieldLabel(key.finding_key)}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+            ) : (
+              <>
+                <p className="font-medium">
+                  Expert review: {expertKeys.length}{" "}
+                  {expertKeys.length === 1 ? "finding" : "findings"} to settle
+                </p>
+                <ul className="mt-1 space-y-1">
+                  {expertKeys.map((key) => (
+                    <li key={`${key.case_id}|${key.finding_key}`}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          pickProvider(key.case_id, key.finding_key)
+                        }
+                        className={`${linkClass} text-teal`}
+                      >
+                        {providerLabel(key.case_id)}:{" "}
+                        {keyFieldLabel(key.finding_key)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Notice>
         </section>
       )}
       {current.state === "CLOSED" && (
-        <p className="rounded bg-gray-100 p-2 font-medium text-gray-800">
-          This batch is closed
-        </p>
+        <Notice tone="ok">
+          <p className="font-medium">This batch is closed</p>
+        </Notice>
       )}
 
       {current.state === "OPEN" && (
-        <p className="rounded bg-amber-50 p-2 text-amber-900">
-          Take this batch to start reviewing
-        </p>
+        <Notice tone="info">Take this batch to start reviewing</Notice>
       )}
       {readOnlyMessage !== null && (
-        <p className="rounded bg-red-50 p-2 text-red-800">{readOnlyMessage}</p>
+        <Notice tone="error">{readOnlyMessage}</Notice>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[14rem_1fr_26rem]">
-        <nav aria-label="Providers">
-          <ul className="divide-y rounded border text-sm">
-            {current.cases.map((item) => (
-              <li key={item.case_id}>
-                <button
-                  type="button"
-                  aria-current={item.case_id === caseId ? "true" : undefined}
-                  onClick={() => pickProvider(item.case_id)}
-                  className={`block w-full p-2 text-left ${
-                    item.case_id === caseId ? "bg-blue-50" : "hover:bg-gray-50"
-                  }`}
-                >
-                  <span className="block font-medium">
-                    {item.name ?? item.npi}
-                  </span>
-                  <span className="block text-xs text-gray-600">
-                    {item.npi_type ?? ""}
-                    {item.name !== null && ` · ${item.npi}`}
-                  </span>
-                  {item.fully_actioned && (
-                    <span className="text-xs text-green-800">Done</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)_26rem]">
+        <Card className="p-0 lg:self-start">
+          <div className="px-4 pt-4 pb-2">
+            <SectionLabel>Providers</SectionLabel>
+          </div>
+          <nav aria-label="Providers">
+            <ul className="pb-2 text-sm">
+              {current.cases.map((item) => {
+                const selected = item.case_id === caseId;
+                const working =
+                  selected &&
+                  fields.kind === "ready" &&
+                  fields.value.state === "pending";
+                return (
+                  <li key={item.case_id}>
+                    <button
+                      type="button"
+                      aria-current={selected ? "true" : undefined}
+                      onClick={() => pickProvider(item.case_id)}
+                      className={`block min-h-11 w-full border-l-[3px] px-4 py-2 text-left ${
+                        selected
+                          ? "border-l-teal bg-teal-soft"
+                          : "border-l-transparent hover:bg-mist"
+                      }`}
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span
+                          className={`block ${selected ? "font-semibold" : "font-medium"}`}
+                        >
+                          {item.name ?? npiTail(item.npi)}
+                        </span>
+                        {item.fully_actioned && <Badge tone="ok">Done</Badge>}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {item.npi_type ?? ""}
+                        {item.name !== null &&
+                          `${item.npi_type ? " · " : ""}NPI ${npiTail(item.npi)}`}
+                      </span>
+                      {working && (
+                        <span className="block text-xs text-muted">
+                          Working…
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </Card>
 
         {caseId !== null && (
           <CaseArea
             api={api}
             caseId={caseId}
+            providerName={selectedName}
             fields={fields}
             selectedKey={selectedKey}
             onSelect={setSelectedKey}
@@ -512,6 +546,7 @@ export function BatchCaseWorkspace({
 function CaseArea({
   api,
   caseId,
+  providerName,
   fields,
   selectedKey,
   onSelect,
@@ -524,6 +559,7 @@ function CaseArea({
 }: {
   api: PandaApi;
   caseId: string;
+  providerName: string;
   fields: Loaded<CaseFields>;
   selectedKey: string | null;
   onSelect: (key: string) => void;
@@ -534,56 +570,58 @@ function CaseArea({
   onReload: () => void;
   retryError: string | null;
 }) {
+  // Everything except a ready case sits in one card across the two right columns.
+  const wide = "space-y-3 lg:col-span-2";
   if (fields.kind === "loading")
-    return <p className="text-gray-600">Loading provider</p>;
+    return (
+      <Card className={wide}>
+        <p className="text-muted">Loading provider</p>
+      </Card>
+    );
   if (fields.kind === "error") {
     return (
-      <div className="space-y-2">
-        <p role="alert" className="text-red-700">
-          {fields.message}
-        </p>
-        <button
-          type="button"
-          onClick={onReload}
-          className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
-        >
+      <Card className={wide}>
+        <Notice tone="error">{fields.message}</Notice>
+        <Button variant="secondary" onClick={onReload}>
           Try again
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
   }
   const value = fields.value;
   if (value.state === "pending") {
     return (
-      <p role="status" className="text-gray-700">
-        {value.pending_step
-          ? PENDING_WORDS[value.pending_step]
-          : "Starting the case"}
-      </p>
+      <Card className={wide}>
+        <Notice tone="info">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="pulse-dot size-2 rounded-full bg-teal"
+            />
+            {value.pending_step
+              ? PENDING_WORDS[value.pending_step]
+              : "Starting the case"}
+          </span>
+        </Notice>
+      </Card>
     );
   }
   if (value.state === "not_in_directory") {
     return (
-      <p className="text-gray-700">This provider is not in the directory</p>
+      <Card className={wide}>
+        <Notice tone="warn">This provider is not in the directory</Notice>
+      </Card>
     );
   }
   if (value.state === "failed") {
     return (
-      <div className="space-y-2">
-        <p className="text-red-800">{value.failure_reason}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
-        >
+      <Card className={wide}>
+        <Notice tone="error">{value.failure_reason}</Notice>
+        <Button variant="secondary" onClick={onRetry}>
           Retry
-        </button>
-        {retryError !== null && (
-          <p role="alert" className="text-red-700">
-            {retryError}
-          </p>
-        )}
-      </div>
+        </Button>
+        {retryError !== null && <Notice tone="error">{retryError}</Notice>}
+      </Card>
     );
   }
 
@@ -595,10 +633,10 @@ function CaseArea({
   const selected = findings[index];
   return (
     <>
-      <div className="space-y-3">
-        <CaseSummary fields={value} />
+      <Card className="min-w-0 space-y-4 lg:self-start">
+        <CaseSummary fields={value} providerName={providerName} />
         {findings.length === 0 ? (
-          <p className="text-gray-600">This case has no findings</p>
+          <p className="text-muted">This case has no findings</p>
         ) : (
           <AuditCaseReviewTable
             findings={findings}
@@ -606,7 +644,7 @@ function CaseArea({
             onSelect={onSelect}
           />
         )}
-      </div>
+      </Card>
       {selected !== undefined && (
         <CaseDetailEvidencePanel
           key={`${caseId}|${selected.finding_key}`}

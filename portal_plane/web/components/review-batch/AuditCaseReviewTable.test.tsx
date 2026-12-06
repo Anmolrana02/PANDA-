@@ -96,4 +96,18 @@ describe("findings table", () => {
     fireEvent.click(screen.getByText("Not scored"));
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
+
+  it("spec 10 C6 the escalated review state uses the expert tone", () => {
+    render(
+      <AuditCaseReviewTable
+        findings={[finding({ review_state: "ESCALATED" })]}
+        selectedKey={null}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByText("Escalated")).toHaveAttribute(
+      "data-tone",
+      "expert",
+    );
+  });
 });

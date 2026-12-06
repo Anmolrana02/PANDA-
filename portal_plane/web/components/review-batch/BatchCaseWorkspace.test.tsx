@@ -77,6 +77,39 @@ describe("review workspace", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("spec 10 C6 a named provider shows only the last four NPI digits", async () => {
+    renderWorkspace({ getCaseFields: vi.fn(async () => readyCase()) });
+    const first = await within(
+      await screen.findByRole("navigation", { name: "Providers" }),
+    ).findByRole("button", { name: /Alex Doe/ });
+    expect(first).toHaveTextContent("NPI ••0001");
+    expect(first).not.toHaveTextContent("1000000001");
+  });
+
+  it("spec 10 C6 a fully actioned provider shows a Done badge", async () => {
+    const answer = batch();
+    answer.cases[0] = { ...answer.cases[0], fully_actioned: true };
+    renderWorkspace({
+      getBatch: vi.fn(async () => answer),
+      getCaseFields: vi.fn(async () => readyCase()),
+    });
+    const first = await within(
+      await screen.findByRole("navigation", { name: "Providers" }),
+    ).findByRole("button", { name: /Alex Doe/ });
+    expect(within(first).getByText("Done")).toHaveAttribute("data-tone", "ok");
+  });
+
+  it("spec 10 C6 the route badge shows the route words", async () => {
+    renderWorkspace({
+      getCaseFields: vi.fn(async () => readyCase({ route: "expert" })),
+    });
+    const header = await screen.findByRole("region", { name: "Case summary" });
+    expect(within(header).getByText("Expert review needed")).toHaveAttribute(
+      "data-tone",
+      "expert",
+    );
+  });
+
   it("C10 a provider without a name shows the NPI instead; done marks follow fully_actioned", async () => {
     const answer = batch();
     answer.cases[0] = { ...answer.cases[0], name: null, fully_actioned: true };
@@ -88,8 +121,9 @@ describe("review workspace", () => {
       await screen.findByRole("navigation", {
         name: "Providers",
       }),
-    ).findByRole("button", { name: /1000000001/ });
-    expect(first).toHaveTextContent("1000000001");
+    ).findByRole("button", { name: /0001/ });
+    expect(first).toHaveTextContent("••0001"); // spec 10 C2: last four only
+    expect(first).not.toHaveTextContent("1000000001");
     expect(first).toHaveTextContent("Done");
     expect(first).not.toHaveTextContent("Alex Doe");
     const second = within(providers()).getByRole("button", {
