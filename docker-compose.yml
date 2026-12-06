@@ -1,4 +1,5 @@
 # Local services. Start with: docker compose up -d
+# Everything (agent, portal API, review screen): docker compose --profile app up -d --build
 # Postgres serves both owners: portal tables in database "panda", LangGraph
 # checkpoints in "panda_checkpoints" (decision 004). Neo4j holds the knowledge
 # graph (spec 06 Part E). The Service Bus emulator is added in its own phase.
@@ -67,6 +68,48 @@ services:
         condition: service_healthy
     # Running cases get 30 seconds to finish.
     stop_grace_period: 45s
+
+  # The portal API (spec 09 step 10). Runs its migrations, then serves :8000.
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    image: panda-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside compose: the database is "postgres" and the case opener "agent".
+      # These win over .env.
+      DATABASE_URL: postgresql://panda:panda@postgres:5432/panda
+      CASE_OPENER_URL: http://agent:8100
+      PANDA_SEED_DIR: /data/seed
+    ports:
+      # This machine only.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Gold, read-only, for provider search and names. Never part of the image.
+      - ./data_plane/seed:/data/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      agent:
+        condition: service_started
+
+  # The review screen (spec 09 step 10): http://localhost:3000
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    image: panda-web
+    environment:
+      PANDA_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
 
 volumes:
   postgres-data:

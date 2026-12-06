@@ -188,21 +188,26 @@ Pages: `/` (audits), `/audits/new`, `/audits/{id}` (its batches), and
 finding, read its evidence and save a decision. A provider whose case is still
 running shows how far it got and refreshes every 5 seconds.
 
-### Running the agent in Docker (spec 07 Part D)
+### Running everything in Docker (spec 07 Part D, spec 09 step 10)
 
 ```
-docker compose --profile app up -d --build   # databases + the agent on :8100
-docker compose logs -f agent
-docker compose --profile app stop agent
+docker compose --profile app up -d --build   # databases, agent :8100, portal API :8000, review screen :3000
+docker compose logs -f api                   # or agent, web
+docker compose --profile app down            # stop it (data stays in the volumes)
 ```
+
+Open http://localhost:3000. Stop any locally started case opener, API or `npm run dev`
+first: they use the same ports. All three listen on this machine only.
 
 `docker compose up -d` still starts only the databases. The agent reads `.env`;
 inside compose the database addresses, seed folder and cache folder are set for
 it. The client CSVs are mounted read-only from `data_plane/seed` and are never
 part of the image. With your usual `.env`, pending cases call the real sources.
 
-The portal API and review screen have no images yet: they come with that code.
-Every push to `main` publishes `ghcr.io/anmolrana02/panda-agent`.
+The API runs its migrations when it starts and reads Gold from the same read-only
+mount; the review screen reaches it at `http://api:8000` inside compose. Every push to
+`main` publishes `ghcr.io/anmolrana02/panda-agent`, `panda-api` and `panda-web`
+(first time only: make the two new packages public on GitHub, as for the agent).
 
 ### Deploying to Azure (spec 07 Part E)
 

@@ -64,6 +64,22 @@ jobs:
           found=$(docker run --rm panda-agent find /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' -o -path '*/data_plane/eval/*.csv' \) -not -path '/app/.venv/*')
           test -z "$found"
 
+  # Spec 09 step 10: the portal API and review screen images build; neither holds data or secrets.
+  app-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/docker/api.Dockerfile -t panda-api .
+      - name: The API program starts
+        run: docker run --rm --entrypoint /app/.venv/bin/python panda-api -m portal_plane.api --help
+      - run: docker build -f infra/docker/web.Dockerfile -t panda-web .
+      - name: No seed or eval CSV and no .env inside
+        run: |
+          for image in panda-api panda-web; do
+            found=$(docker run --rm --entrypoint find "$image" /app \( -name '.env*' -o -path '*/data_plane/seed/*.csv' -o -path '*/data_plane/eval/*.csv' \) -not -path '/app/.venv/*' -not -path '*/node_modules/*')
+            test -z "$found" || { echo "$image: $found"; exit 1; }
+          done
+
   # Spec 07-infra E5: the Azure template builds. No login, nothing is deployed.
   azure:
     runs-on: ubuntu-latest

@@ -489,3 +489,9 @@ F6. New settings then: `PANDA_EVIDENCE_TRANSPORT` (`inprocess` default /
 - D2-D13 above. D1 was decided by Anmol (cut today, Part F later).
 - `CASE_OPENER_URL` keeps P1's name; the teammate's `HttpCaseOpener` needs
   the paths in B2 and the `X-Panda-Key` header (tell them).
+- Part D done for the api and web (2026-12-06, spec 09 step 10; plan
+  `docs/plan/2026-12-06-day10-images.md`): `api.Dockerfile` (migrations, then
+  `python -m portal_plane.api --host 0.0.0.0`), `web.Dockerfile` (two node:22-alpine stages,
+  standalone server), compose services `api` and `web`, `images.yml` as a matrix of three, CI job
+  `app-images`. The api image holds `data_plane/policy/trust_supplement.csv` (ours, committed), no
+  seed or eval CSV.

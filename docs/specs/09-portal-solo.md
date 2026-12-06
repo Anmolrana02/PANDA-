@@ -325,3 +325,14 @@ and Azure, which are now steps #10-#11.
     (P1 C6) would fix that; it is an API change, not done.
   - REVIEWER_DECIDED and CLOSED are read only on the screen; Escalate is not shown in Expert Review.
   - After #9 the whole flow works locally (E2E-1..8 above): not yet run by hand end to end.
+- Step 10 done in code, 2026-12-06 (plan: `docs/plan/2026-12-06-day10-images.md`).
+  Notes for step 11:
+  - Images: `ghcr.io/anmolrana02/panda-{agent,api,web}` (short hash and `latest`); make `panda-api`
+    and `panda-web` public after their first push, as for the agent.
+  - The api container needs `DATABASE_URL`, `CASE_OPENER_URL` (the agent's address),
+    `CASE_OPENER_API_KEY`, `PANDA_DEMO_REVIEWER`, `PANDA_REPRESENTATION`, and Gold at `/data/seed`.
+    The web container needs only `PANDA_API_URL`.
+  - Checked: all four containers healthy in a throwaway compose project on other ports; web → api →
+    Postgres answers, provider search reads the mounted Gold. Creating an audit in Docker (E2E in
+    Docker) is still Anmol's browser check.
+  - The web image is about 330 MB; Geist still comes from `next/font/google` at build time.
