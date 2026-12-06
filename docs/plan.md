@@ -6,9 +6,13 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: the end-to-end check in Docker (`docker compose --profile app up -d --build`,
-  spec 09 E2E-1..8), then step 11 (first Azure deploy); a styling pass for
-  the web app is wanted later (own spec, between steps 9 and 10); also hand-check the eval providers, then publish the numbers (Phase 8)
+- Next tasks for Anmol, in order:
+  1. merge the step 10 PR (`feat/10-app-images`); then make the `panda-api` and `panda-web` packages
+     public on GitHub after the images workflow runs;
+  2. the end-to-end check in Docker (`docker compose --profile app up -d --build`, spec 09 E2E-1..8);
+  3. either spec 10 (new look, `docs/specs/10-portal-design.md`, draft v1, Parts A-C) or step 11
+     (first Azure deploy, Anmol runs it: cost, logins, secrets);
+  4. hand-check the eval providers, then publish the numbers (Phase 8).
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
 
@@ -116,6 +120,11 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] 9. P2 Part D - finish batch and Expert Review screen
 - [x] 10. 07 Part D (api, web) - their images, compose profile `app` complete
 - [ ] 11. 07 Part E (deploy) - first real Azure deploy, smoke.py
+
+### Portal design (Anmol)   spec: 10-portal-design.md (draft v1; look only, no behaviour change)
+- [ ] Part A
+- [ ] Part B
+- [ ] Part C - review workspace look
 
 ## Cut list (drop from the top if behind)
 
