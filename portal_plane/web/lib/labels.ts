@@ -98,6 +98,11 @@ export function dateTimeLabel(iso: string): string {
   });
 }
 
+/** An NPI as shown on screen: only the last four digits (spec 10 C2). The API still gets the full number. */
+export function npiTail(npi: string): string {
+  return `••${npi.slice(-4)}`;
+}
+
 /** `accepting_new_patients` -> "Accepting new patients". */
 export function fieldLabel(field: string): string {
   const words = field.replaceAll("_", " ").trim();

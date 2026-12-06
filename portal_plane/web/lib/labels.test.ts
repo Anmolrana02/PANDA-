@@ -9,6 +9,7 @@ import {
   dateTimeLabel,
   decisionLabel,
   fieldLabel,
+  npiTail,
   outcomeLabel,
   outcomeTone,
   percentLabel,
@@ -184,5 +185,15 @@ describe("spec 10 A4 tones", () => {
     [null, "none"],
   ] as const)("confidence %s -> %s band", (score, band) => {
     expect(confidenceBand(score)).toBe(band);
+  });
+});
+
+describe("spec 10 C2 npiTail", () => {
+  it("shows only the last four digits", () => {
+    expect(npiTail("1000000001")).toBe("••0001");
+  });
+
+  it("a short value is not padded or lost", () => {
+    expect(npiTail("12")).toBe("••12");
   });
 });

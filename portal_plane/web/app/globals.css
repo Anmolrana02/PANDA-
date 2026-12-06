@@ -43,3 +43,16 @@ body {
   outline: 2px solid var(--color-teal);
   outline-offset: 2px;
 }
+
+/* A small pulsing dot for "the agent is working"; still when motion is reduced. */
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-dot {
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+}

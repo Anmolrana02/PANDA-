@@ -124,7 +124,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 ### Portal design (Anmol)   spec: 10-portal-design.md (draft v1; look only, no behaviour change)
 - [x] Part A - tokens, fonts, shared pieces (`components/ui/`, tone helpers)
 - [x] Part B - shell, home, new audit, audit page (kept Batches table and single link per audit: tests win, R1)
-- [ ] Part C - review workspace look
+- [x] Part C - review workspace look (NPI last four: 2 tests updated with Anmol's OK; Recommended tile always shown, a test needs "None")
 
 ## Cut list (drop from the top if behind)
 
@@ -174,3 +174,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   Card, SectionLabel, ProgressBar, ConfidenceBar, Notice), tone helpers in labels.ts; 146 Vitest tests. Next: Part B.
 - 2026-12-06 Anmol: spec 10 Part B done - sidebar shell (Suspense for usePathname), Home, New audit, Audit page restyled;
   151 Vitest tests, `next build` ok. Next: Part C.
+- 2026-12-06 Anmol: spec 10 Part C done - review workspace, findings table, evidence panel, waiting states and banners restyled;
+  NPI shown as last four; 157 Vitest tests, `next build` ok. Left: rebuild image, deploy, screenshots (Anmol).
