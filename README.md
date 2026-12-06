@@ -162,6 +162,7 @@ uv run --env-file .env python -m portal_plane.api            # http://127.0.0.1:
 | `POST /api/v1/cases/{id}/actions` | save one decision on a finding (appended, never changed) |
 | `GET /api/v1/cases/{id}/history?finding_key=` | every decision on one finding, oldest first |
 | `POST /api/v1/cases/{id}/retry` | send a failed case again |
+| `POST /api/v1/batches/{id}/finish` | finish the batch: 409 `BATCH_INCOMPLETE` lists what is missing; escalated findings go to Expert Review, otherwise the batch closes; a second finish closes an Expert Review batch |
 
 Every error is `{"code": ..., "message": ...}`; NPIs in errors show the last four digits only. The migration also creates
 `validation_reports` if it is missing, and is safe on a database the agent

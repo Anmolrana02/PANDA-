@@ -6,7 +6,7 @@ One line per task; tick it when its tests pass and its PR is merged.
 ## Now
 
 - Phase: portal, built by Anmol alone (spec 09-portal-solo.md over P1 and P2)
-- Next task for Anmol: spec 09 step 8 (P1 Part E, finish and Expert Review); a styling pass for
+- Next task for Anmol: spec 09 step 9 (P2 Part D, the finish screen); a styling pass for
   the web app is wanted later (own spec, between steps 9 and 10); also hand-check the eval providers, then publish the numbers (Phase 8)
 - Teammate: not building the portal (spec 09); no tasks assigned
 - Blocked on: nothing (5 PENDING_MENTOR fields wait on the mentor, not blocking)
@@ -111,7 +111,7 @@ Location reconciliation and the TEAM_RULE comparators were done in Phase 4.
 - [x] 5. P1 Part C - a case's fields
 - [x] 6. P1 Part D - take batch, decisions, history, retry
 - [x] 7. P2 Part C - review workspace
-- [ ] 8. P1 Part E - Finish Batch and Expert Review
+- [x] 8. P1 Part E - Finish Batch and Expert Review
 - [ ] 9. P2 Part D - finish batch and Expert Review screen
 - [ ] 10. 07 Part D (api, web) - their images, compose profile `app` complete
 - [ ] 11. 07 Part E (deploy) - first real Azure deploy, smoke.py
@@ -140,8 +140,6 @@ Never cut: the 13 first-build fields, checkpoints, tests.
 
 ## Session log (keep the last 10 lines)
 
-- 2026-12-05 Anmol: spec 08 Part B done - metrics (rates with counts, Wilson, per field,
-  first 10). Next: Part C (LangSmith experiment).
 - 2026-12-05 Anmol: spec 08 Part C done - run_eval (LangSmith experiment, offline run,
   no author details uploaded). Next: Part D (export, demo pass).
 - 2026-12-05 Anmol: spec 08 Part D done - export, demo pass on 5 providers, trace
@@ -160,3 +158,5 @@ Never cut: the 13 first-build fields, checkpoints, tests.
   locked), history, retry (sent cases too, 09 P1-13). Next: step 7.
 - 2026-12-06 Anmol: spec 09 step 7 (P2 Part C) done - review workspace: providers, case header,
   findings table, evidence panel, decisions, polling, late answers dropped; 94 Vitest tests. Next: step 8.
+- 2026-12-06 Anmol: spec 09 step 8 (P1 Part E) done - finish batch (row locked): missing list,
+  Expert Review capture, second finish, fully_actioned set on finish; 14 tests. Next: step 9.
